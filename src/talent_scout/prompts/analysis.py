@@ -1,0 +1,82 @@
+"""Prompts for per-posting extraction, skill canonicalisation and the brief narrative."""
+
+from __future__ import annotations
+
+import json
+
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+
+from talent_scout.schemas.posting import Posting
+
+EXTRACT_SYSTEM = """You extract facts from job postings for market analysis. Each posting text
+may be a truncated snippet. Extract only what the text says; never infer from the title alone.
+
+For each posting return one item with the posting's id copied exactly:
+- skills: concrete skills, tools, technologies, languages, methods, certifications or domain
+  knowledge the posting asks for ("SQL", "Power BI", "financial modelling", "CPA").
+  Exclude generic traits ("communication", "team player", "attention to detail"), degrees and
+  years of experience. Use the common short name. Each skill needs `evidence`: the exact words
+  from the posting (a verbatim copy, at most 8 words). If you cannot quote it, leave it out.
+- work_mode: "remote", "hybrid" or "onsite" only if the text says so explicitly, with the exact
+  words as work_mode_evidence; otherwise "unknown" and null.
+- seniority: only if the text states the level explicitly; otherwise null.
+- salary_text: a pay amount copied exactly from the text (e.g. "₹8-12 LPA", "$45/hour"), or null.
+  Never compute or convert pay. salary_period: the period stated with it, else "unknown".
+Return an item for every posting, even if it has nothing to extract.
+"""
+
+SKILL_CANON_SYSTEM = """You normalise skill names so the same skill is counted once.
+For every raw string return a mapping with `raw` copied exactly and a `canonical` name:
+- Merge spelling variants, abbreviations, casing and version numbers into the standard name:
+  "Postgres" -> "PostgreSQL", "MS Excel" -> "Excel", "Python 3" -> "Python",
+  "powerbi" -> "Power BI", "ML" -> "Machine Learning".
+- Do NOT merge different skills: "Tableau" stays separate from "Power BI", "SQL" stays separate
+  from "PostgreSQL", "Python" stays separate from "pandas".
+- If a raw string is already canonical, return it unchanged.
+"""
+
+BRIEF_SYSTEM = """You write the narrative of a talent-market brief that a customer success
+manager will hand to a hiring client. All analysis is already done: you receive computed
+insights, each with an id, a confidence tag and display-ready facts.
+
+Hard rules (a validator checks them and rejects the draft otherwise):
+1. Use ONLY numbers that appear in the facts or signals given, copied exactly as written
+   (same rounding, same currency format). Never compute, total, average or estimate anything.
+2. insights: exactly one entry per given insight, same insight_id, one sentence each.
+3. Match the confidence: High = state plainly. Medium = add a short caveat ("on partial data").
+   Low = say it is directional only.
+4. summary: 2-3 sentences covering demand, pay (or the lack of disclosed pay) and the skills to
+   lead with. No bullet points.
+5. outlook_reason: one line that explains the GIVEN outlook label using the given signals.
+   Do not argue for a different label.
+6. suggested_title: exactly one of title_candidates, character for character.
+7. lead_skills: 3-6 names from skill_candidates, character for character, most requested first.
+Write in plain, specific business English. No hype, no filler.
+"""
+
+
+def extract_messages(postings: list[Posting], char_limit: int) -> list[BaseMessage]:
+    blocks = []
+    for p in postings:
+        text = p.description[:char_limit]
+        blocks.append(f'<posting id="{p.id}">\nTitle: {p.title}\n{text}\n</posting>')
+    return [SystemMessage(EXTRACT_SYSTEM), HumanMessage("\n\n".join(blocks))]
+
+
+def skill_canon_messages(raw_skills: list[str]) -> list[BaseMessage]:
+    return [SystemMessage(SKILL_CANON_SYSTEM), HumanMessage(json.dumps(raw_skills))]
+
+
+def brief_messages(payload: dict, feedback: list[str] | None = None) -> list[BaseMessage]:
+    msgs: list[BaseMessage] = [
+        SystemMessage(BRIEF_SYSTEM),
+        HumanMessage(json.dumps(payload, indent=1, default=str)),
+    ]
+    if feedback:
+        msgs.append(
+            HumanMessage(
+                "Your previous draft failed validation. Fix exactly these problems and keep "
+                "everything else:\n- " + "\n- ".join(feedback)
+            )
+        )
+    return msgs

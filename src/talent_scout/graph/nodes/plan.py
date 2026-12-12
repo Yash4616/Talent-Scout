@@ -1,0 +1,198 @@
+"""Search planning, the plan-review pause (HITL #2) and the deterministic broaden ladder."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langchain_core.messages import RemoveMessage
+from langgraph.graph.message import REMOVE_ALL_MESSAGES
+from langgraph.runtime import Runtime
+from langgraph.types import interrupt
+from pydantic import ValidationError
+
+from talent_scout.analysis.dedupe import matches_any_variant
+from talent_scout.graph.context import ScoutContext
+from talent_scout.graph.state import ScoutState
+from talent_scout.llm.router import StructuredOutputError
+from talent_scout.prompts.search import plan_messages
+from talent_scout.schemas.plan import PlanEdit, SearchPlan, SearchPlanDraft
+from talent_scout.schemas.request import ResolvedRequest
+
+CITY_RADIUS_KM = 25
+SENIORITY_WORDS = {
+    "intern",
+    "junior",
+    "senior",
+    "lead",
+    "principal",
+    "staff",
+    "head",
+    "entry",
+    "level",
+    "graduate",
+    "sr",
+    "jr",
+}
+CLEAR_MESSAGES = [RemoveMessage(id=REMOVE_ALL_MESSAGES)]
+
+
+def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> SearchPlan:
+    variants = list(draft.title_variants) if draft else []
+    role_variant = resolved.role.lower()
+    if resolved.seniority and resolved.seniority.value not in role_variant:
+        role_variant = f"{resolved.seniority.value} {role_variant}"
+    # Guard: the requested role itself must be searched, whatever the LLM proposed.
+    if not any(matches_any_variant(v, [resolved.role]) for v in variants):
+        variants.insert(0, role_variant)
+    return SearchPlan(
+        title_variants=variants[:5],
+        exclude_terms=draft.exclude_terms if draft else [],
+        country_code=resolved.country_code,
+        where=resolved.where,
+        distance_km=CITY_RADIUS_KM if resolved.city else None,
+        require_area_terms=[resolved.region] if resolved.region else [],
+        max_days_old=draft.max_days_old if draft else 30,
+        target_postings=draft.target_postings if draft else 150,
+        rationale=draft.rationale if draft else "Fallback plan: the requested role only.",
+    )
+
+
+def plan_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
+    resolved = state["resolved"]
+    update: dict[str, Any] = {}
+    try:
+        res = runtime.context.llm.structured(SearchPlanDraft, plan_messages(resolved))
+        draft, update["models_used"] = res.value, [res.model]
+    except StructuredOutputError as exc:
+        draft = None
+        update["warnings"] = [f"Planning LLM unavailable; searching the role title only ({exc})"]
+    plan = _base_plan(resolved, draft)
+    return {
+        **update,
+        "plan": plan,
+        "tool_calls_this_round": 0,
+        "messages": CLEAR_MESSAGES,
+        "plan_review": "skipped (plan review turned off)",
+    }
+
+
+# ---- HITL pause #2 ------------------------------------------------------------------------------
+def _parse_decision(raw: Any) -> tuple[str, dict]:
+    if isinstance(raw, str):
+        word = raw.strip().lower()
+        if word in ("", "y", "yes", "ok", "approve", "approved", "go"):
+            return "approve", {}
+        if word in ("n", "no", "cancel", "stop", "abort"):
+            return "cancel", {}
+        return "invalid", {}
+    if isinstance(raw, dict):
+        action = str(raw.get("action", "approve")).lower()
+        return action, raw.get("changes") or raw.get("plan") or {}
+    return "invalid", {}
+
+
+def review_plan(state: ScoutState) -> dict:
+    """Show the plan; resume with "approve", "cancel" or {"action": "edit", "changes": {...}}.
+    A rejected edit is stored in `plan_review_error` and the router comes straight back here."""
+    plan = state["plan"]
+    raw = interrupt(
+        {
+            "type": "review_plan",
+            "plan": plan.model_dump(mode="json"),
+            "editable_fields": list(PlanEdit.model_fields),
+            "error": state.get("plan_review_error"),
+        }
+    )
+    action, changes = _parse_decision(raw)
+    if action == "approve":
+        return {"plan_review": "approved as proposed", "plan_review_error": None}
+    if action == "cancel":
+        return {"cancelled": True, "plan_review": "cancelled by user", "plan_review_error": None}
+    if action != "edit":
+        return {"plan_review_error": f"Unknown action {raw!r}. Use approve, edit or cancel."}
+    try:
+        edit = PlanEdit.model_validate(changes)
+        fields = edit.model_dump(exclude_unset=True)
+        if not fields:
+            raise ValueError("no changes given")
+        new_plan = SearchPlan.model_validate({**plan.model_dump(), **fields})
+    except (ValidationError, ValueError) as exc:
+        return {"plan_review_error": f"Edit rejected: {exc}"}
+    summary = ", ".join(f"{k}={v}" for k, v in fields.items())
+    return {
+        "plan": new_plan,
+        "plan_review": f"edited by user ({summary})",
+        "plan_review_error": None,
+        "assumptions": [f"Search plan edited by user: {summary}"],
+    }
+
+
+# ---- broaden ladder ----------------------------------------------------------------------------
+def _strip_seniority(variant: str) -> str:
+    kept = [w for w in variant.split() if w.lower() not in SENIORITY_WORDS]
+    return " ".join(kept) or variant
+
+
+def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
+    """Each level strictly widens the search; the changes are recorded for the brief.
+
+    Level 1: more title synonyms (LLM), a longer date window, a wider city radius.
+    Level 2: drop seniority from titles; widen the location (city -> region -> whole country).
+    """
+    plan, resolved = state["plan"], state["resolved"]
+    level = state.get("broaden_count", 0) + 1
+    changes: list[str] = []
+    update: dict[str, Any] = {}
+    new = plan.model_copy(deep=True)
+
+    if level == 1:
+        note = (
+            "Broadening: the first search found too few postings. Propose up to 5 variants "
+            "including NEW synonyms not in: " + ", ".join(plan.title_variants)
+        )
+        try:
+            res = runtime.context.llm.structured(SearchPlanDraft, plan_messages(resolved, note))
+            update["models_used"] = [res.model]
+            added = [
+                v
+                for v in res.value.title_variants
+                if v.lower() not in {x.lower() for x in new.title_variants}
+            ]
+            if added:
+                new.title_variants = (new.title_variants + added)[:8]
+                changes.append(f"added title variants {added}")
+        except StructuredOutputError:
+            pass
+        if new.max_days_old < 60:
+            new.max_days_old = 60
+            changes.append("date window widened to 60 days")
+        if new.where and new.distance_km:
+            new.distance_km = min(new.distance_km * 2, 100)
+            changes.append(f"search radius widened to {new.distance_km} km")
+    else:
+        stripped = list(dict.fromkeys(_strip_seniority(v) for v in new.title_variants))
+        if stripped != new.title_variants:
+            new.title_variants = stripped[:8]
+            changes.append("seniority removed from search titles")
+        if resolved.city and resolved.region and new.where == resolved.city:
+            new.where, new.distance_km = resolved.region, None
+            changes.append(f"location widened from {resolved.city} to all of {resolved.region}")
+        elif new.where:
+            new.where, new.distance_km, new.require_area_terms = None, None, []
+            changes.append(f"location widened to all of {resolved.country_name}")
+        if new.max_days_old < 90:
+            new.max_days_old = 90
+            changes.append("date window widened to 90 days")
+
+    if not changes:  # nothing left to widen: say so rather than pretend
+        changes.append("no further way to widen the search; re-fetching")
+    new.broaden_level = level
+    return {
+        **update,
+        "plan": new,
+        "broaden_count": level,
+        "tool_calls_this_round": 0,
+        "llm_fetch_failed": False,
+        "messages": CLEAR_MESSAGES,
+        "assumptions": [f"Broadened search (round {level}): " + "; ".join(changes) + "."],
+    }

@@ -1,0 +1,74 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	load_prefs(load_prefs)
+	intake(intake)
+	assess_clarity(assess_clarity)
+	clarify(clarify)
+	incorporate_answers(incorporate_answers)
+	assume_defaults(assume_defaults)
+	resolve_request(resolve_request)
+	plan_search(plan_search)
+	review_plan(review_plan)
+	fetch_agent(fetch_agent)
+	run_tools(run_tools)
+	fetch_direct(fetch_direct)
+	process_postings(process_postings)
+	broaden_search(broaden_search)
+	prepare_analysis(prepare_analysis)
+	analyse_batch(analyse_batch)
+	canonicalize_skills(canonicalize_skills)
+	compute_stats(compute_stats)
+	build_insights(build_insights)
+	write_brief(write_brief)
+	validate_brief(validate_brief)
+	template_brief(template_brief)
+	finalize(finalize)
+	save_prefs(save_prefs)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> load_prefs;
+	analyse_batch --> canonicalize_skills;
+	assess_clarity -.-> assume_defaults;
+	assess_clarity -.-> clarify;
+	assess_clarity -.-> resolve_request;
+	assume_defaults --> resolve_request;
+	broaden_search --> fetch_agent;
+	build_insights --> write_brief;
+	canonicalize_skills --> compute_stats;
+	clarify --> incorporate_answers;
+	compute_stats --> build_insights;
+	fetch_agent -.-> fetch_direct;
+	fetch_agent -.-> process_postings;
+	fetch_agent -.-> run_tools;
+	fetch_direct --> process_postings;
+	finalize --> save_prefs;
+	incorporate_answers --> assess_clarity;
+	intake --> assess_clarity;
+	load_prefs --> intake;
+	plan_search -.-> fetch_agent;
+	plan_search -.-> review_plan;
+	prepare_analysis -.-> analyse_batch;
+	prepare_analysis -.-> canonicalize_skills;
+	process_postings -.-> broaden_search;
+	process_postings -.-> compute_stats;
+	process_postings -.-> prepare_analysis;
+	resolve_request -.-> __end__;
+	resolve_request -.-> plan_search;
+	review_plan -.-> __end__;
+	review_plan -.-> fetch_agent;
+	run_tools -.-> fetch_agent;
+	run_tools -.-> process_postings;
+	template_brief --> finalize;
+	validate_brief -.-> finalize;
+	validate_brief -.-> template_brief;
+	validate_brief -.-> write_brief;
+	write_brief --> validate_brief;
+	save_prefs --> __end__;
+	review_plan -.-> review_plan;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

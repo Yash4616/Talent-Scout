@@ -1,0 +1,111 @@
+"""The relevance gate: decide which fetched postings count before deciding if there are enough.
+
+Order matters, cheapest first:
+1. cross-post duplicates (code)
+2. location check against Adzuna's area hierarchy (code)
+3. excluded title words from the plan (code)
+4. titles that plainly contain a searched variant: accepted (code)
+5. everything else: one LLM judgement per DISTINCT title, not per posting, in batches
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+
+from langgraph.runtime import Runtime
+
+from talent_scout.analysis.dedupe import (
+    dedupe,
+    has_excluded_term,
+    location_matches,
+    matches_any_variant,
+    normalize_title,
+)
+from talent_scout.config import Thresholds as T
+from talent_scout.graph.context import ScoutContext
+from talent_scout.graph.state import ScoutState
+from talent_scout.llm.router import StructuredOutputError
+from talent_scout.prompts.search import relevance_messages
+from talent_scout.schemas.analysis import TitleRelevanceBatch
+
+LOCATION_FILTER_MAX_DROP = 0.8  # dropping more than this suggests a naming mismatch, not data
+
+
+def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
+    plan, resolved = state["plan"], state["resolved"]
+    postings = list((state.get("postings") or {}).values())
+    excluded: dict[str, str] = {}
+    warnings: list[str] = []
+    models: list[str] = []
+
+    kept, dups = dedupe(postings)
+    excluded.update({pid: f"duplicate of {keep}" for pid, keep in dups.items()})
+
+    # Location: skip the filter if it would wipe out the sample (likely a spelling mismatch
+    # such as Bangalore/Bengaluru in the hierarchy), and say so.
+    if plan.require_area_terms and kept:
+        verdicts = {p.id: location_matches(p, plan.require_area_terms) for p in kept}
+        failing = [pid for pid, ok in verdicts.items() if ok is False]
+        if len(failing) / len(kept) > LOCATION_FILTER_MAX_DROP:
+            warnings.append(
+                f"Location check skipped: it would have removed {len(failing)} of {len(kept)} "
+                f"postings for not listing {plan.require_area_terms}, which suggests a naming "
+                "mismatch rather than wrong locations."
+            )
+        else:
+            excluded.update(
+                {pid: f"outside {', '.join(plan.require_area_terms)}" for pid in failing}
+            )
+            kept = [p for p in kept if verdicts[p.id] is not False]
+
+    # Titles
+    accept_variants = list(plan.title_variants)
+    if resolved.seniority:  # with a seniority requested, only the seniority variant auto-accepts
+        accept_variants = [v for v in plan.title_variants if resolved.seniority.value in v.lower()]
+    relevant, undecided = [], defaultdict(list)
+    for p in kept:
+        term = has_excluded_term(p.title, plan.exclude_terms)
+        if term:
+            excluded[p.id] = f"title contains excluded term '{term}'"
+        elif accept_variants and matches_any_variant(p.title, accept_variants):
+            relevant.append(p.id)
+        else:
+            undecided[normalize_title(p.title)].append(p)
+
+    titles = list(undecided)
+    seniority = resolved.seniority.value if resolved.seniority else None
+    for start in range(0, len(titles), T.TITLE_BATCH_SIZE):
+        chunk = titles[start : start + T.TITLE_BATCH_SIZE]
+        display = [undecided[t][0].title for t in chunk]
+        try:
+            res = runtime.context.llm.structured(
+                TitleRelevanceBatch,
+                relevance_messages(resolved.role, seniority, display),
+                role="extraction",
+            )
+            models.append(res.model)
+            verdict = {j.index: j for j in res.value.judgements if 0 <= j.index < len(chunk)}
+        except StructuredOutputError as exc:
+            verdict = {}
+            warnings.append(
+                f"Title relevance check failed for {len(chunk)} titles; they were "
+                f"kept unverified ({exc})."
+            )
+        for i, key in enumerate(chunk):
+            judgement = verdict.get(i)
+            for p in undecided[key]:
+                if judgement is None or judgement.relevant:
+                    relevant.append(p.id)
+                else:
+                    excluded[p.id] = f"title judged a different role: {judgement.reason}"
+        missing = len(chunk) - len(verdict)
+        if verdict and missing:
+            warnings.append(f"{missing} titles got no relevance judgement and were kept.")
+
+    return {
+        "relevant_ids": relevant,
+        "excluded": excluded,
+        "enough_postings": len(relevant) >= T.MIN_RELEVANT_POSTINGS,
+        "warnings": warnings,
+        "models_used": models,
+    }

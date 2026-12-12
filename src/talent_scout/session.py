@@ -1,0 +1,177 @@
+"""Drive the graph for one request: start, stream progress, pause on interrupts, resume.
+
+The CLI and the Streamlit UI both use this, so pause and resume behave identically in each.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from langgraph.types import Command
+
+from talent_scout.config import Settings, get_settings
+from talent_scout.graph.builder import build_graph, sqlite_persistence
+from talent_scout.graph.context import ScoutContext
+from talent_scout.infra.cache import SqliteKV
+from talent_scout.llm.router import LLMRouter
+from talent_scout.tools.adzuna import AdzunaClient
+
+NODE_LABELS = {
+    "load_prefs": "Loading saved preferences",
+    "intake": "Reading the hiring request",
+    "assess_clarity": "Checking whether the request is clear",
+    "incorporate_answers": "Applying your answers",
+    "assume_defaults": "Proceeding on stated assumptions",
+    "resolve_request": "Resolving location and currency",
+    "plan_search": "Drafting the search plan",
+    "review_plan": "Plan reviewed",
+    "fetch_agent": "Agent choosing searches",
+    "run_tools": "Fetching job postings",
+    "fetch_direct": "Fetching job postings (direct)",
+    "process_postings": "Removing duplicates and irrelevant postings",
+    "broaden_search": "Too few postings: broadening the search",
+    "prepare_analysis": "Preparing analysis batches",
+    "analyse_batch": "Analysing a batch of postings",
+    "canonicalize_skills": "Merging skill-name variants",
+    "compute_stats": "Computing pay, demand and skill statistics",
+    "build_insights": "Scoring insights and outlook",
+    "write_brief": "Writing the brief",
+    "validate_brief": "Checking every number in the brief",
+    "template_brief": "Using the verified template wording",
+    "finalize": "Assembling the brief",
+    "save_prefs": "Saving preferences",
+}
+
+Status = Literal["needs_input", "done", "aborted", "cancelled"]
+
+
+@dataclass
+class RunResult:
+    status: Status
+    interrupt: dict | None
+    values: dict[str, Any]
+
+
+def missing_keys(settings: Settings | None = None) -> list[str]:
+    """Keys without which a run can't produce a real brief."""
+    s = settings or get_settings()
+    required = (
+        ("ADZUNA_APP_ID", s.adzuna_app_id),
+        ("ADZUNA_APP_KEY", s.adzuna_app_key),
+        ("GROQ_API_KEY", s.groq_api_key),
+    )
+    return [name for name, value in required if not value]
+
+
+def build_app(settings: Settings | None = None):
+    """Wire real dependencies: durable SQLite persistence, Adzuna, the LLM router, caches."""
+    s = settings or get_settings()
+    saver, store = sqlite_persistence(s.checkpoint_db, s.store_db)
+    cache = SqliteKV(Path(s.cache_dir) / "cache.sqlite")
+    graph = build_graph(saver, store)
+
+    def context(review_plan: bool | None = None) -> ScoutContext:
+        return ScoutContext(
+            llm=LLMRouter.from_settings(s),
+            jobs=AdzunaClient.from_settings(s, cache=cache),
+            cache=cache,
+            review_plan=review_plan,
+        )
+
+    return graph, context
+
+
+class ScoutSession:
+    def __init__(self, graph, context: ScoutContext, thread_id: str | None = None):
+        self.graph = graph
+        self.context = context
+        self.thread_id = thread_id or str(uuid.uuid4())
+        self.config = {"configurable": {"thread_id": self.thread_id}, "recursion_limit": 100}
+
+    def start(
+        self,
+        raw_request: str,
+        user_id: str = "anonymous",
+        on_event: Callable[[str, dict], None] | None = None,
+    ) -> RunResult:
+        return self._drive({"raw_request": raw_request, "user_id": user_id}, on_event)
+
+    def resume(self, value: Any, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
+        return self._drive(Command(resume=value), on_event)
+
+    def current(self) -> RunResult:
+        return self._result()
+
+    def _drive(self, payload: Any, on_event) -> RunResult:
+        for chunk in self.graph.stream(
+            payload, self.config, context=self.context, stream_mode="updates"
+        ):
+            for node, update in chunk.items():
+                if node != "__interrupt__" and on_event:
+                    on_event(node, update or {})
+        return self._result()
+
+    def _result(self) -> RunResult:
+        snap = self.graph.get_state(self.config)
+        values = dict(snap.values)
+        if snap.interrupts:
+            return RunResult("needs_input", snap.interrupts[0].value, values)
+        if values.get("brief"):
+            return RunResult("done", None, values)
+        if values.get("cancelled"):
+            return RunResult("cancelled", None, values)
+        return RunResult("aborted", None, values)
+
+
+def write_run(values: dict[str, Any], out_dir: str | Path) -> Path:
+    """Write brief.json, brief.md, questions.md and postings.jsonl (the evidence)."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    brief = values["brief"]
+    (out / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
+    (out / "brief.md").write_text(values["brief_markdown"], encoding="utf-8")
+
+    qa = brief.run_notes.questions_asked
+    lines = [f"# Questions asked for: {brief.run_notes.request_text}", ""]
+    if not qa:
+        lines.append("The request was clear; the agent asked no clarifying questions.")
+    for q in qa:
+        lines.append(f"- Round {q.round}: **{q.question}**")
+        lines.append(
+            f"  - Answer: {q.answer or '(no answer)'}"
+            + (" *(assumed by the agent)*" if q.assumed else "")
+        )
+    lines += ["", f"Plan review: {brief.run_notes.plan_review}"]
+    (out / "questions.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    stats, extractions = values["stats"], values.get("extractions") or {}
+    salaries = {o.posting_id: o for o in stats.salary.observations}
+    postings = values.get("postings") or {}
+    with (out / "postings.jsonl").open("w", encoding="utf-8") as fh:
+        for pid in values.get("relevant_ids") or []:
+            p, ex, sal = postings[pid], extractions.get(pid), salaries.get(pid)
+            fh.write(
+                json.dumps(
+                    {
+                        "id": p.id,
+                        "title": p.title,
+                        "company": p.company,
+                        "location": p.location_display,
+                        "created": p.created,
+                        "url": p.url,
+                        "salary_annual_midpoint": sal.midpoint if sal else None,
+                        "salary_source": sal.source if sal else None,
+                        "salary_is_predicted": p.salary_is_predicted,
+                        "skills": [s.name for s in ex.skills] if ex else None,
+                        "work_mode": ex.work_mode.value if ex else None,
+                    },
+                    default=str,
+                )
+                + "\n"
+            )
+    return out

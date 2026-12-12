@@ -65,7 +65,8 @@ A `Store` remembers currency and plan-review preferences across threads.
 
 ## Failure modes (be honest)
 
-Known from the design. Measured rates will be added after the live evaluation.
+Known from the design. A live eval suite (62 hand-labelled cases, `tests/evals`) is written
+but not yet run; its measured rates will replace this sentence.
 - **Demand ≠ difficulty.** There is no candidate-supply data. "Hard to fill" really means "high
   demand pressure". The rubric cut-offs are reasoned, not calibrated.
 - **One source, partial text.** Adzuna coverage varies by country and sector. If descriptions
@@ -89,4 +90,4 @@ Known from the design. Measured rates will be added after the live evaluation.
 3. **Add a second data source** to cross-check volume and pay.
 4. **Add supply-side signals** so "Hard to fill" measures more than demand.
 5. **Embeddings-based skill clustering** instead of an alias table plus an LLM pass.
-6. **A small labelled set** for relevance and extraction precision and recall, run in CI.
+6. **Grow the labelled eval sets** beyond the current 62 cases and run them on a schedule.

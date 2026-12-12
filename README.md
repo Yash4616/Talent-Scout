@@ -7,7 +7,8 @@ Every number traces back to real Adzuna job postings.
 
 > **Status:** the offline test suite (59 tests) passes. The live behaviour against Adzuna and
 > Groq has **not yet been verified**: Phase 0 in [docs/ROADMAP.md](docs/ROADMAP.md) is pending
-> API keys. Values marked *PROVISIONAL* in `src/talent_scout/config.py` will be calibrated on
+> API keys, and the live prompt evals (62 hand-labelled cases) are written but not yet run.
+> Values marked *PROVISIONAL* in `src/talent_scout/config.py` will be calibrated on
 > real data, and this note will be updated.
 
 ## How it works
@@ -67,6 +68,19 @@ uv sync
 cp .env.example .env    # fill in ADZUNA_APP_ID, ADZUNA_APP_KEY, GROQ_API_KEY
 uv run pytest -q        # offline tests, no keys needed
 ```
+
+Live prompt evals call the real models, so they are excluded from the default run:
+
+```bash
+uv run pytest tests/evals -m llm -v   # needs GROQ_API_KEY; writes docs/eval_results.md
+```
+
+They cover the ask-or-skip clarity decision (16 requests + 2 follow-up answers), title
+relevance (25 titles), per-posting extraction (5 postings with soft-skill, degree and
+"competitive salary" traps), skill-name merging (12 names) and two whole-graph runs on a
+fixed postings pool that record whether the brief passed validation on its first attempt.
+Labels follow the written policy in the prompts; debatable cases were left out rather than
+guessed.
 
 Keys:
 - **Adzuna:** free, from [developer.adzuna.com](https://developer.adzuna.com/).

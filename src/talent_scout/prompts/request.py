@@ -42,8 +42,8 @@ The request IS ambiguous when:
    "Java Developer", "Accountant") are clear.
 2. Location is missing, OR is a large region where "whole region vs one city" changes the
    answer (a US state like "Texas" or "California"), OR names a place that exists in several
-   regions/countries ("Springfield", "Cambridge", "Hyderabad" is fine as it is overwhelmingly India),
-   OR the country cannot be determined.
+   regions/countries ("Springfield", "Cambridge"), OR the country cannot be determined.
+   A place that is overwhelmingly known as one city ("Hyderabad" -> India, "London" -> UK) is clear.
 3. The country is not one of the supported countries: {supported_country_list()}.
 
 The request is NOT ambiguous just because seniority, work mode, currency or employer size are

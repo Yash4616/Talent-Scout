@@ -3,7 +3,8 @@
     uv run python scripts/run_sample.py clear       # "Data Analyst, Bangalore": no pause expected
     uv run python scripts/run_sample.py ambiguous   # "Engineer, Texas": triggers the clarify pause
 
-The ambiguous run answers the agent's questions from the scripted list below, in order. The
+The ambiguous run answers each question by its field (role / location) from the scripted
+answers below; a question about any other field gets the agent's own suggested default. The
 questions themselves are generated live, and both they and the answers are saved in
 questions.md. If the agent asks something the scripted answers don't fit, run the CLI
 interactively instead: `uv run talent-scout "Engineer, Texas" --no-review-plan`.
@@ -18,8 +19,12 @@ from talent_scout.session import ScoutSession, build_app, missing_keys, write_ru
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = {
-    "clear": ("Data Analyst, Bangalore", [], "data_analyst_bangalore"),
-    "ambiguous": ("Engineer, Texas", ["Software engineer", "Austin"], "engineer_texas"),
+    "clear": ("Data Analyst, Bangalore", {}, "data_analyst_bangalore"),
+    "ambiguous": (
+        "Engineer, Texas",
+        {"role": "Software engineer", "location": "Austin"},
+        "engineer_texas",
+    ),
 }
 
 
@@ -33,10 +38,9 @@ def main(which: str) -> int:
     result = session.start(
         request, user_id=f"sample-{which}", on_event=lambda node, _: print("  -", node)
     )
-    queue = list(answers)
     while result.status == "needs_input":
         qs = result.interrupt["questions"]
-        reply = {q["id"]: (queue.pop(0) if queue else "") for q in qs}
+        reply = {q["id"]: answers.get(q["field"], q.get("default_assumption", "")) for q in qs}
         for q in qs:
             print(f"Q: {q['question']} -> A: {reply[q['id']]}")
         result = session.resume(reply)

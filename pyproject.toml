@@ -38,6 +38,7 @@ packages = ["src/talent_scout"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not llm'"  # live evals: uv run pytest tests/evals -m llm
 markers = ["llm: tests that call a live LLM (deselect with -m 'not llm')"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

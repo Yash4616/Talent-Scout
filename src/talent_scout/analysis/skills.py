@@ -1,0 +1,229 @@
+"""Skill canonicalisation and once-per-posting counting.
+
+Two layers:
+1. A curated alias table for high-frequency variants. Deterministic, free, and unit-tested.
+2. For strings the table doesn't know, one LLM pass maps each to a canonical name
+   (see nodes/analysis.py). Its output is applied through `canonical_name`.
+Counting uses a set per posting, so a skill repeated three times in one ad counts once.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+
+from talent_scout.analysis.statsmath import wilson_interval
+from talent_scout.schemas.analysis import PostingExtraction
+from talent_scout.schemas.stats import SkillStat
+
+# variant key (see `skill_key`) -> canonical display name
+ALIASES: dict[str, str] = {
+    # databases
+    "postgres": "PostgreSQL",
+    "postgresql": "PostgreSQL",
+    "postgre sql": "PostgreSQL",
+    "psql": "PostgreSQL",
+    "mysql": "MySQL",
+    "my sql": "MySQL",
+    "ms sql": "SQL Server",
+    "mssql": "SQL Server",
+    "sql server": "SQL Server",
+    "microsoft sql server": "SQL Server",
+    "t sql": "T-SQL",
+    "tsql": "T-SQL",
+    "pl sql": "PL/SQL",
+    "plsql": "PL/SQL",
+    "mongo": "MongoDB",
+    "mongodb": "MongoDB",
+    "oracle db": "Oracle Database",
+    "oracle database": "Oracle Database",
+    "sql": "SQL",
+    "structured query language": "SQL",
+    "nosql": "NoSQL",
+    "no sql": "NoSQL",
+    # languages
+    "python": "Python",
+    "python3": "Python",
+    "python 3": "Python",
+    "py": "Python",
+    "javascript": "JavaScript",
+    "java script": "JavaScript",
+    "js": "JavaScript",
+    "typescript": "TypeScript",
+    "ts": "TypeScript",
+    "golang": "Go",
+    "go lang": "Go",
+    "c sharp": "C#",
+    "c#": "C#",
+    "csharp": "C#",
+    "c++": "C++",
+    "cpp": "C++",
+    "java": "Java",
+    "r": "R",
+    "r programming": "R",
+    "r language": "R",
+    "scala": "Scala",
+    "rust": "Rust",
+    "node": "Node.js",
+    "nodejs": "Node.js",
+    "node js": "Node.js",
+    "node.js": "Node.js",
+    "react": "React",
+    "reactjs": "React",
+    "react js": "React",
+    "react.js": "React",
+    "angular": "Angular",
+    "angularjs": "Angular",
+    "vue": "Vue.js",
+    "vuejs": "Vue.js",
+    "vue.js": "Vue.js",
+    # data / BI
+    "excel": "Excel",
+    "ms excel": "Excel",
+    "microsoft excel": "Excel",
+    "advanced excel": "Excel",
+    "power bi": "Power BI",
+    "powerbi": "Power BI",
+    "microsoft power bi": "Power BI",
+    "tableau": "Tableau",
+    "looker": "Looker",
+    "qlik": "Qlik",
+    "qlikview": "Qlik",
+    "qlik sense": "Qlik",
+    "pandas": "pandas",
+    "numpy": "NumPy",
+    "spark": "Apache Spark",
+    "apache spark": "Apache Spark",
+    "pyspark": "PySpark",
+    "hadoop": "Hadoop",
+    "airflow": "Apache Airflow",
+    "apache airflow": "Apache Airflow",
+    "dbt": "dbt",
+    "snowflake": "Snowflake",
+    "bigquery": "BigQuery",
+    "big query": "BigQuery",
+    "redshift": "Amazon Redshift",
+    "amazon redshift": "Amazon Redshift",
+    "etl": "ETL",
+    "machine learning": "Machine Learning",
+    "ml": "Machine Learning",
+    "deep learning": "Deep Learning",
+    "statistics": "Statistics",
+    "statistical analysis": "Statistics",
+    "data visualisation": "Data Visualization",
+    "data visualization": "Data Visualization",
+    "google analytics": "Google Analytics",
+    "ga4": "Google Analytics",
+    # cloud / devops
+    "aws": "AWS",
+    "amazon web services": "AWS",
+    "azure": "Azure",
+    "microsoft azure": "Azure",
+    "gcp": "Google Cloud",
+    "google cloud": "Google Cloud",
+    "google cloud platform": "Google Cloud",
+    "k8s": "Kubernetes",
+    "kubernetes": "Kubernetes",
+    "docker": "Docker",
+    "terraform": "Terraform",
+    "ci cd": "CI/CD",
+    "cicd": "CI/CD",
+    "ci/cd": "CI/CD",
+    "git": "Git",
+    "github": "GitHub",
+    "linux": "Linux",
+    "rest": "REST APIs",
+    "rest api": "REST APIs",
+    "rest apis": "REST APIs",
+    "restful apis": "REST APIs",
+    # engineering / design
+    "autocad": "AutoCAD",
+    "auto cad": "AutoCAD",
+    "solidworks": "SolidWorks",
+    "solid works": "SolidWorks",
+    "revit": "Revit",
+    "matlab": "MATLAB",
+    "catia": "CATIA",
+    # business
+    "salesforce": "Salesforce",
+    "sap": "SAP",
+    "jira": "Jira",
+    "agile": "Agile",
+    "scrum": "Scrum",
+    "ms office": "Microsoft Office",
+    "microsoft office": "Microsoft Office",
+}
+
+
+def skill_key(name: str) -> str:
+    """Lookup key: lowercase, separators collapsed, surrounding punctuation dropped."""
+    key = name.strip().lower()
+    key = re.sub(r"[\s\-_/]+", " ", key)
+    return key.strip(" .,;:()[]'\"")
+
+
+def canonical_name(raw: str, llm_map: dict[str, str] | None = None) -> str | None:
+    """Alias table first, then the LLM mapping, then the cleaned original."""
+    key = skill_key(raw)
+    if not key:
+        return None
+    if key in ALIASES:
+        return ALIASES[key]
+    if llm_map:
+        mapped = llm_map.get(key)
+        if mapped:
+            # the LLM's canonical may itself be a known alias ("postgres" -> "Postgres")
+            return ALIASES.get(skill_key(mapped), mapped.strip())
+    return " ".join(raw.split())
+
+
+def unknown_skill_strings(extractions: list[PostingExtraction]) -> list[str]:
+    """Distinct skill strings the alias table can't resolve: input for the LLM canonicaliser."""
+    seen: dict[str, str] = {}
+    for ex in extractions:
+        for s in ex.skills:
+            key = skill_key(s.name)
+            if key and key not in ALIASES and key not in seen:
+                seen[key] = s.name
+    return list(seen.values())
+
+
+def count_skills(
+    extractions: list[PostingExtraction],
+    analysed: int,
+    llm_map: dict[str, str] | None = None,
+    top_n: int = 10,
+) -> list[SkillStat]:
+    """Share of analysed postings mentioning each canonical skill (once per posting)."""
+    postings_by_skill: dict[str, set[str]] = defaultdict(set)
+    variants: dict[str, set[str]] = defaultdict(set)
+    case_votes: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for ex in extractions:
+        seen_here: set[str] = set()
+        for s in ex.skills:
+            canon = canonical_name(s.name, llm_map)
+            if not canon:
+                continue
+            group = canon.lower()  # merge 'Power Bi' / 'Power BI' style casing differences
+            case_votes[group][canon] += 1
+            variants[group].add(s.name.strip())
+            if group not in seen_here:
+                seen_here.add(group)
+                postings_by_skill[group].add(ex.posting_id)
+    ranked = sorted(postings_by_skill.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:top_n]
+    out = []
+    for group, ids in ranked:
+        display = max(case_votes[group].items(), key=lambda kv: kv[1])[0]
+        lo, hi = wilson_interval(len(ids), analysed)
+        out.append(
+            SkillStat(
+                skill=display,
+                postings=len(ids),
+                share=len(ids) / analysed if analysed else 0.0,
+                ci_low=lo,
+                ci_high=hi,
+                variants=sorted(v for v in variants[group] if v != display)[:8],
+                posting_ids=sorted(ids),
+            )
+        )
+    return out

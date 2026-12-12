@@ -1,0 +1,68 @@
+"""Hiring outlook: a transparent points rubric over demand-side signals.
+
+Honest limitation: job postings measure employer DEMAND only. There is no talent-supply data
+(candidate counts, applications per posting), so this is a demand-pressure proxy, and the
+thresholds are PROVISIONAL until calibrated. The LLM phrases the reason but cannot change the label.
+"""
+
+from __future__ import annotations
+
+from talent_scout.config import Thresholds as T
+from talent_scout.schemas.common import Confidence, Outlook, Seniority
+from talent_scout.schemas.stats import MarketStats, OutlookAssessment
+
+
+def assess_outlook(
+    stats: MarketStats,
+    seniority: Seniority | None,
+    broaden_rounds: int,
+    demand_conf: Confidence,
+) -> OutlookAssessment:
+    d = stats.demand
+    points = 0
+    signals: list[str] = []
+
+    weekly = d.postings_per_week or 0.0
+    if weekly >= T.OUTLOOK_HIGH_WEEKLY:
+        points += 2
+        signals.append(f"high posting volume (~{weekly:.0f} relevant postings/week): +2")
+    elif weekly >= T.OUTLOOK_MED_WEEKLY:
+        points += 1
+        signals.append(f"moderate posting volume (~{weekly:.0f}/week): +1")
+    else:
+        signals.append(f"low posting volume (~{weekly:.1f}/week): +0")
+
+    top5 = d.top5_employer_share
+    if (
+        d.unique_employers >= T.OUTLOOK_BROAD_EMPLOYERS
+        and top5 is not None
+        and top5 <= T.OUTLOOK_MAX_TOP5_SHARE
+    ):
+        points += 1
+        signals.append(
+            f"many employers competing ({d.unique_employers} employers, top 5 hold {top5:.0%}): +1"
+        )
+
+    dated = d.relevant_postings - d.undated
+    if dated:
+        fresh = d.posted_last_7d / dated
+        if fresh >= T.OUTLOOK_FRESH_SHARE:
+            points += 1
+            signals.append(f"{fresh:.0%} of postings are from the last 7 days: +1")
+
+    if seniority in (Seniority.SENIOR, Seniority.LEAD, Seniority.EXECUTIVE):
+        points += 1
+        signals.append(f"{seniority.value}-level role (smaller talent pool): +1")
+
+    if broaden_rounds > 0:
+        points -= 1
+        signals.append(f"search had to be broadened {broaden_rounds}x (thin local demand): -1")
+
+    if points >= T.OUTLOOK_HARD_MIN_POINTS:
+        label = Outlook.HARD_TO_FILL
+    elif points >= T.OUTLOOK_COMPETITIVE_MIN_POINTS:
+        label = Outlook.COMPETITIVE
+    else:
+        label = Outlook.FAVOURABLE
+    # The label can't be more certain than the demand evidence it rests on.
+    return OutlookAssessment(label=label, points=points, signals=signals, confidence=demand_conf)

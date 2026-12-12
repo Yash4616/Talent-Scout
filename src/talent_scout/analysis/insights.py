@@ -1,0 +1,226 @@
+"""Turn MarketStats into evidence-backed insights with rule-based confidence tags.
+
+Each insight carries display-ready `facts`: the only numbers the brief writer may cite.
+"""
+
+from __future__ import annotations
+
+from talent_scout.analysis.confidence import (
+    proportion_confidence,
+    salary_confidence,
+)
+from talent_scout.schemas.common import Confidence
+from talent_scout.schemas.stats import Insight, MarketStats
+
+MAX_IDS = 10
+
+
+def fmt_money(value: float, currency: str) -> str:
+    rounded = round(value, -3) if value >= 10_000 else round(value)
+    return f"{currency} {rounded:,.0f}"
+
+
+def fmt_pct(share: float) -> str:
+    return f"{share:.0%}"
+
+
+def build_insights(
+    stats: MarketStats,
+    role: str,
+    location: str,
+    demand_conf: tuple[Confidence, str],
+    relevant_ids: list[str],
+) -> list[Insight]:
+    d, s = stats.demand, stats.salary
+    out: list[Insight] = []
+    ids_sample = sorted(relevant_ids)[:MAX_IDS]
+
+    # 1. Demand volume
+    per_week = f"{d.postings_per_week:.0f}" if d.postings_per_week is not None else "n/a"
+    out.append(
+        Insight(
+            id="demand_volume",
+            dimension="demand",
+            facts={
+                "relevant_postings": str(d.relevant_postings),
+                "unique_employers": str(d.unique_employers),
+                "window_days": str(d.window_days),
+                "postings_per_week": per_week,
+            },
+            default_text=(
+                f"{d.relevant_postings} relevant {role} postings in {location} from "
+                f"{d.unique_employers} employers in the last {d.window_days} days "
+                f"(about {per_week} per week)."
+            ),
+            n_postings=d.relevant_postings,
+            confidence=demand_conf[0],
+            confidence_reason=demand_conf[1],
+            supporting_posting_ids=ids_sample,
+            supporting_total=d.relevant_postings,
+        )
+    )
+
+    # 2. Recency
+    dated = d.relevant_postings - d.undated
+    if dated:
+        conf, why = proportion_confidence(d.posted_last_7d, dated)
+        share = d.posted_last_7d / dated
+        out.append(
+            Insight(
+                id="demand_recency",
+                dimension="demand",
+                facts={
+                    "posted_last_7d": str(d.posted_last_7d),
+                    "share_last_7d": fmt_pct(share),
+                    "dated_postings": str(dated),
+                    "median_age_days": f"{d.median_age_days:.0f}" if d.median_age_days else "n/a",
+                },
+                default_text=(
+                    f"{fmt_pct(share)} of postings ({d.posted_last_7d} of {dated}) were posted in the "
+                    f"last 7 days; the median posting is "
+                    f"{d.median_age_days:.0f} days old."
+                    if d.median_age_days is not None
+                    else f"{fmt_pct(share)} of postings were posted in the last 7 days."
+                ),
+                n_postings=dated,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=ids_sample,
+                supporting_total=dated,
+            )
+        )
+
+    # 3. Top employers
+    if d.top_employers:
+        known = d.postings_with_employer
+        conf, why = proportion_confidence(d.top5_postings, known)
+        names = ", ".join(f"{e.name} ({e.postings})" for e in d.top_employers[:3])
+        out.append(
+            Insight(
+                id="top_employers",
+                dimension="demand",
+                facts={
+                    "top_employers": names,
+                    "top5_share": fmt_pct(d.top5_employer_share or 0),
+                    "unique_employers": str(d.unique_employers),
+                },
+                default_text=(
+                    f"Top hiring employers: {names}. The top 5 employers account for "
+                    f"{fmt_pct(d.top5_employer_share or 0)} of postings that name an employer."
+                ),
+                n_postings=known,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=ids_sample,
+                supporting_total=known,
+            )
+        )
+
+    # 4. Salary level
+    if s.median is not None:
+        conf, why = salary_confidence(s)
+        obs_ids = [o.posting_id for o in s.observations]
+        out.append(
+            Insight(
+                id="salary_range",
+                dimension="compensation",
+                facts={
+                    "median": fmt_money(s.median, s.currency),
+                    "p25": fmt_money(s.p25, s.currency),
+                    "p75": fmt_money(s.p75, s.currency),
+                    "disclosed_postings": str(s.disclosed_postings),
+                    "period": "per year",
+                },
+                default_text=(
+                    f"Disclosed pay has a median of {fmt_money(s.median, s.currency)} per year, with "
+                    f"the middle 50% between {fmt_money(s.p25, s.currency)} and "
+                    f"{fmt_money(s.p75, s.currency)} ({s.disclosed_postings} postings)."
+                ),
+                n_postings=s.disclosed_postings,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=sorted(obs_ids)[:MAX_IDS],
+                supporting_total=len(obs_ids),
+            )
+        )
+
+    # 5. Pay transparency (a High-confidence "almost nobody discloses pay" is a real finding)
+    if s.analysed_postings:
+        conf, why = proportion_confidence(s.disclosed_postings, s.analysed_postings)
+        out.append(
+            Insight(
+                id="pay_disclosure",
+                dimension="compensation",
+                facts={
+                    "disclosure_share": fmt_pct(s.disclosure_share or 0),
+                    "disclosed_postings": str(s.disclosed_postings),
+                    "analysed_postings": str(s.analysed_postings),
+                    "predicted_excluded": str(s.predicted_excluded),
+                },
+                default_text=(
+                    f"{fmt_pct(s.disclosure_share or 0)} of postings ({s.disclosed_postings} of "
+                    f"{s.analysed_postings}) disclose pay; {s.predicted_excluded} job-board salary "
+                    f"estimates were excluded."
+                ),
+                n_postings=s.analysed_postings,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=sorted(o.posting_id for o in s.observations)[:MAX_IDS],
+                supporting_total=s.disclosed_postings,
+            )
+        )
+
+    # 6. Skills (top 5, each its own insight so each gets its own confidence)
+    n = stats.extraction_coverage
+    for rank, sk in enumerate(stats.skills[:5], start=1):
+        conf, why = proportion_confidence(sk.postings, n)
+        out.append(
+            Insight(
+                id=f"skill_{rank}",
+                dimension="skills",
+                facts={
+                    "skill": sk.skill,
+                    "share": fmt_pct(sk.share),
+                    "postings": str(sk.postings),
+                    "analysed": str(n),
+                },
+                default_text=(
+                    f"{sk.skill} is requested in {fmt_pct(sk.share)} of postings "
+                    f"({sk.postings} of {n})."
+                ),
+                n_postings=n,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=sk.posting_ids[:MAX_IDS],
+                supporting_total=sk.postings,
+            )
+        )
+
+    # 7. Work mode (only what postings explicitly state)
+    w = stats.work_mode
+    if n and w.known:
+        flexible = w.remote + w.hybrid
+        conf, why = proportion_confidence(flexible, n)
+        out.append(
+            Insight(
+                id="work_mode",
+                dimension="work_mode",
+                facts={
+                    "remote": str(w.remote),
+                    "hybrid": str(w.hybrid),
+                    "onsite": str(w.onsite),
+                    "flexible_share": fmt_pct(flexible / n),
+                    "analysed": str(n),
+                },
+                default_text=(
+                    f"{fmt_pct(flexible / n)} of postings explicitly offer remote or hybrid work "
+                    f"({w.remote} remote, {w.hybrid} hybrid, {w.onsite} on-site, the rest unstated)."
+                ),
+                n_postings=n,
+                confidence=conf,
+                confidence_reason=why,
+                supporting_posting_ids=sorted(w.flexible_posting_ids)[:MAX_IDS],
+                supporting_total=flexible,
+            )
+        )
+    return out

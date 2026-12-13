@@ -102,6 +102,7 @@ ALIASES: dict[str, str] = {
     "snowflake": "Snowflake",
     "bigquery": "BigQuery",
     "big query": "BigQuery",
+    "google bigquery": "BigQuery",
     "redshift": "Amazon Redshift",
     "amazon redshift": "Amazon Redshift",
     "etl": "ETL",
@@ -162,6 +163,16 @@ def skill_key(name: str) -> str:
     return key.strip(" .,;:()[]'\"")
 
 
+def group_key(name: str) -> str:
+    """Counting key: `skill_key` without spaces, so "Tensor Flow" and "TensorFlow" (or
+    "Power BI" and "PowerBI") count as one skill even when no alias or LLM mapping exists."""
+    return skill_key(name).replace(" ", "")
+
+
+# alias lookup that also ignores spacing ("Big Query" -> BigQuery); checked collision-free
+_COMPACT_ALIASES = {k.replace(" ", ""): v for k, v in ALIASES.items()}
+
+
 def canonical_name(raw: str, llm_map: dict[str, str] | None = None) -> str | None:
     """Alias table first, then the LLM mapping, then the cleaned original."""
     key = skill_key(raw)
@@ -169,11 +180,13 @@ def canonical_name(raw: str, llm_map: dict[str, str] | None = None) -> str | Non
         return None
     if key in ALIASES:
         return ALIASES[key]
+    if key.replace(" ", "") in _COMPACT_ALIASES:
+        return _COMPACT_ALIASES[key.replace(" ", "")]
     if llm_map:
         mapped = llm_map.get(key)
         if mapped:
             # the LLM's canonical may itself be a known alias ("postgres" -> "Postgres")
-            return ALIASES.get(skill_key(mapped), mapped.strip())
+            return _COMPACT_ALIASES.get(group_key(mapped), mapped.strip())
     return " ".join(raw.split())
 
 
@@ -183,7 +196,7 @@ def unknown_skill_strings(extractions: list[PostingExtraction]) -> list[str]:
     for ex in extractions:
         for s in ex.skills:
             key = skill_key(s.name)
-            if key and key not in ALIASES and key not in seen:
+            if key and key.replace(" ", "") not in _COMPACT_ALIASES and key not in seen:
                 seen[key] = s.name
     return list(seen.values())
 
@@ -204,7 +217,7 @@ def count_skills(
             canon = canonical_name(s.name, llm_map)
             if not canon:
                 continue
-            group = canon.lower()  # merge 'Power Bi' / 'Power BI' style casing differences
+            group = group_key(canon)  # merges casing and spacing variants
             case_votes[group][canon] += 1
             variants[group].add(s.name.strip())
             if group not in seen_here:

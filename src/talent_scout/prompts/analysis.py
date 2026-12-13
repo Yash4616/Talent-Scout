@@ -17,6 +17,10 @@ For each posting return one item with the posting's id copied exactly:
   Exclude generic traits ("communication", "team player", "attention to detail"), degrees and
   years of experience. Use the common short name. Each skill needs `evidence`: the exact words
   from the posting (a verbatim copy, at most 8 words). If you cannot quote it, leave it out.
+  List every skill separately, including ones inside lists, "and"/"or" phrases and brackets:
+  "Java (Spring Boot)" gives Java and Spring Boot; "React or Angular" gives both.
+  Give the bare skill name without words like "skills", "experience", "knowledge" or
+  "pipelines": "strong Excel skills" -> "Excel".
 - work_mode: "remote", "hybrid" or "onsite" only if the text says so explicitly, with the exact
   words as work_mode_evidence; otherwise "unknown" and null.
 - seniority: only if the text states the level explicitly; otherwise null.
@@ -27,7 +31,8 @@ Return an item for every posting, even if it has nothing to extract.
 
 SKILL_CANON_SYSTEM = """You normalise skill names so the same skill is counted once.
 For every raw string return a mapping with `raw` copied exactly and a `canonical` name:
-- Merge spelling variants, abbreviations, casing and version numbers into the standard name:
+- Merge spelling variants, abbreviations, casing, spacing and version numbers into the standard
+  name (a product written as two words is still one product: "Pager Duty" -> "PagerDuty"):
   "Postgres" -> "PostgreSQL", "MS Excel" -> "Excel", "Python 3" -> "Python",
   "powerbi" -> "Power BI", "ML" -> "Machine Learning".
 - Do NOT merge different skills: "Tableau" stays separate from "Power BI", "SQL" stays separate

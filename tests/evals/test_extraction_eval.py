@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from talent_scout.analysis.skills import canonical_name, skill_key
+from talent_scout.analysis.skills import canonical_name, group_key
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.nodes.analysis import verify
 from talent_scout.prompts.analysis import extract_messages
@@ -128,7 +128,7 @@ def _extract(router) -> dict[str, PostingExtraction]:
 
 
 def _key(name: str) -> str:
-    return skill_key(canonical_name(name) or name)
+    return group_key(canonical_name(name) or name)
 
 
 @pytest.mark.parametrize("posting", POSTINGS, ids=[p.id for p in POSTINGS])

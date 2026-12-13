@@ -20,6 +20,8 @@ Field rules:
   * "Bangalore" -> city "Bangalore", region "Karnataka", country "in" (the city is unique).
   * "Texas" -> city null, region "Texas", country "us" (a US state, no city given).
   * "Springfield" -> city "Springfield", region null, country null (many Springfields exist).
+  * A city overwhelmingly known as one place counts as certain: "Paris" -> country "fr",
+    "Munich" -> region "Bavaria", country "de".
 - country: ISO 3166-1 alpha-2, lowercase ("us", "in", "gb").
 - seniority: only if stated. "entry level"/"graduate" -> junior, "principal"/"staff" -> lead,
   "head of"/"director"/"VP" -> executive. Otherwise null.

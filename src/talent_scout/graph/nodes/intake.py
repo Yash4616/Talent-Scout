@@ -107,6 +107,18 @@ def deterministic_ambiguities(req: HiringRequest) -> list[Ambiguity]:
                 default_assumption="",  # no safe default: the run stops rather than guess
             )
         )
+    if (req.location_text or req.city or req.region) and not req.country:
+        # Without a country there is no jobs endpoint to query; asking beats aborting later.
+        place = req.city or req.region or req.location_text
+        out.append(
+            Ambiguity(
+                field="location",
+                issue=f"Could not tell which country '{place}' is in.",
+                question=f"Which country is {place} in?",
+                options=["United States", "United Kingdom", "India", "Canada", "Australia"],
+                default_assumption="",  # no safe default: the run stops rather than guess
+            )
+        )
     if not (req.location_text or req.city or req.region or req.country):
         out.append(
             Ambiguity(

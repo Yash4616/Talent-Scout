@@ -1,8 +1,8 @@
 """Skill-name merging for strings the alias table does not know.
 
 Each raw string is chosen so the alias table misses it (asserted below), which forces the LLM
-mapping. The result is applied through canonical_name(), the same path count_skills uses, so
-this measures what the brief would actually count. Two kinds of case:
+mapping. The result is applied through canonical_name() and compared with group_key(), exactly
+as count_skills groups skills, so this measures what the brief would actually count. Two kinds of case:
 - merge: the raw string must land on one of the accepted canonical names;
 - keep apart: it must NOT be merged into a different, related skill.
 """
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from talent_scout.analysis.skills import ALIASES, canonical_name, skill_key
+from talent_scout.analysis.skills import ALIASES, canonical_name, group_key, skill_key
 from talent_scout.prompts.analysis import skill_canon_messages
 from talent_scout.schemas.analysis import SkillCanonicalMap
 from tests.evals.report import record
@@ -24,7 +24,7 @@ MERGE = {
     "Python3.10": ["Python"],
     "MS-Excel 2019": ["Excel"],
     "Node JS v18": ["Node.js"],
-    "Google Big Query": ["BigQuery"],
+    "Microsoft Power Automate": ["Power Automate"],
     "Tensor Flow": ["TensorFlow"],
     "scikit learn": ["scikit-learn"],
     "MS Power BI Desktop": ["Power BI", "Power BI Desktop"],
@@ -50,13 +50,14 @@ def _mapping(router) -> dict[str, str]:
 
 
 def test_cases_bypass_alias_table():
-    assert not [r for r in RAW if skill_key(r) in ALIASES]
+    compact = {k.replace(" ", "") for k in ALIASES}
+    assert not [r for r in RAW if group_key(r) in compact]
 
 
 @pytest.mark.parametrize("raw", list(MERGE), ids=list(MERGE))
 def test_merge(raw, router):
     got = canonical_name(raw, _mapping(router))
-    ok = skill_key(got or "") in {skill_key(a) for a in MERGE[raw]}
+    ok = group_key(got or "") in {group_key(a) for a in MERGE[raw]}
     record("skills: variant merged", raw, ok, f"got={got!r} accepted={MERGE[raw]}")
     assert ok, f"{raw!r} -> {got!r}, expected one of {MERGE[raw]}"
 
@@ -64,7 +65,7 @@ def test_merge(raw, router):
 @pytest.mark.parametrize("raw", list(KEEP_APART), ids=list(KEEP_APART))
 def test_keep_apart(raw, router):
     got = canonical_name(raw, _mapping(router))
-    ok = skill_key(got or "") not in {skill_key(a) for a in KEEP_APART[raw]}
+    ok = group_key(got or "") not in {group_key(a) for a in KEEP_APART[raw]}
     record(
         "skills: distinct skill kept apart", raw, ok, f"got={got!r} must not be {KEEP_APART[raw]}"
     )

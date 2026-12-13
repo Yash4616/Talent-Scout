@@ -143,3 +143,28 @@ def test_grounding_accepts_rounded_and_rejects_invented():
 
 def test_sentence_count():
     assert sentence_count("One. Two has 6.5 lakh. Three!") == 3
+
+
+def test_location_without_country_is_asked_not_aborted():
+    from talent_scout.graph.nodes.intake import deterministic_ambiguities
+    from talent_scout.schemas.request import HiringRequest
+
+    asks = deterministic_ambiguities(
+        HiringRequest(role="Software Engineer", location_text="London", city="London")
+    )
+    assert [a.field for a in asks] == ["location"] and "country" in asks[0].question
+    clear = HiringRequest(role="Data Analyst", city="Bangalore", country="in")
+    assert deterministic_ambiguities(clear) == []
+
+
+def test_skill_spacing_variants_count_once():
+    from talent_scout.analysis.skills import canonical_name, count_skills
+    from talent_scout.schemas.analysis import PostingExtraction, SkillMention
+
+    assert canonical_name("Big Query") == "BigQuery"
+    exs = [
+        PostingExtraction(posting_id="a", skills=[SkillMention(name="TensorFlow", evidence="x")]),
+        PostingExtraction(posting_id="b", skills=[SkillMention(name="Tensor Flow", evidence="x")]),
+    ]
+    stats = count_skills(exs, analysed=2)
+    assert len(stats) == 1 and stats[0].postings == 2

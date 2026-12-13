@@ -13,18 +13,18 @@
 | 3 | Top hiring employers: Oracle (47), Elastic (12), Amazon (10). The top 5 employers account for 34% of postings that name an employer. | **High**: 82 of 242 postings; 95% CI 28%-40% | 242 |
 | 4 | Disclosed pay has a median of USD 166,000 per year, with the middle 50% between USD 126,000 and USD 173,000 (58 postings). | **High**: 58 disclosed salaries; median 95% CI within ±7% | 58 |
 | 5 | 25% of postings (60 of 242) disclose pay; 183 job-board salary estimates were excluded. | **High**: 60 of 242 postings; 95% CI 20%-31% | 242 |
-| 6 | Java is requested in 4% of postings (9 of 237). | **Medium**: 9 of 237 postings; 95% CI 2%-7% | 237 |
-| 7 | C++ is requested in 3% of postings (8 of 237). | **Medium**: 8 of 237 postings; 95% CI 2%-7% | 237 |
-| 8 | Python is requested in 3% of postings (7 of 237). | **Medium**: 7 of 237 postings; 95% CI 1%-6% | 237 |
-| 9 | AI is requested in 3% of postings (6 of 237). | **Medium**: 6 of 237 postings; 95% CI 1%-5% | 237 |
-| 10 | Linux is requested in 3% of postings (6 of 237). | **Medium**: 6 of 237 postings; 95% CI 1%-5% | 237 |
-| 11 | 10% of postings explicitly offer remote or hybrid work (12 remote, 12 hybrid, 12 on-site, the rest unstated). | **High**: 24 of 237 postings; 95% CI 7%-15% | 237 |
+| 6 | AI is requested in 4% of postings (9 of 242). | **Medium**: 9 of 242 postings; 95% CI 2%-7% | 242 |
+| 7 | Java is requested in 4% of postings (9 of 242). | **Medium**: 9 of 242 postings; 95% CI 2%-7% | 242 |
+| 8 | C++ is requested in 3% of postings (8 of 242). | **Medium**: 8 of 242 postings; 95% CI 2%-6% | 242 |
+| 9 | Python is requested in 3% of postings (7 of 242). | **Medium**: 7 of 242 postings; 95% CI 1%-6% | 242 |
+| 10 | Linux is requested in 2% of postings (6 of 242). | **Medium**: 6 of 242 postings; 95% CI 1%-5% | 242 |
+| 11 | 10% of postings explicitly offer remote or hybrid work (12 remote, 13 hybrid, 12 on-site, the rest unstated). | **High**: 25 of 242 postings; 95% CI 7%-15% | 242 |
 
 ## Recommendations
 
 - **Suggested job title:** Software Engineer (Most common job title, ignoring level words and team names: 75 of 242 relevant postings)
 - **Salary band:** USD 126,000 to 173,000 per year (median 166,000; High confidence). P25-P75 of 58 employer-disclosed salaries, annualised, in USD. 183 job-board estimates excluded.
-- **Lead the job description with:** Java (4%), C++ (3%), Python (3%), AI (3%), Linux (3%)
+- **Lead the job description with:** AI (4%), Java (4%), C++ (3%), Python (3%), Linux (2%)
 
 ## Outlook signals
 
@@ -35,11 +35,11 @@
 ## Run notes
 
 - **Request:** Engineer, Texas
-- **Postings:** 282 fetched, 242 relevant, 237 analysed in depth
+- **Postings:** 282 fetched, 242 relevant, 242 analysed in depth
 - **Search broadened:** 0 time(s). **Plan review:** skipped (plan review turned off)
-- **Brief text:** template; models: groq/openai/gpt-oss-120b, groq/openai/gpt-oss-20b, nvidia/nvidia/nemotron-3.5-lightning-30b-a3b, openrouter/nvidia/nemotron-3-ultra-550b-a55b:free; prompt version 2026-12-13.9
-- **Data:** Adzuna job search API (live postings), generated 2026-12-13 11:13 UTC
-- **Time by stage (s):** understand request 147.1 · plan search 5.4 · fetch postings 10.6 · relevance check 23.6 · analyse postings 369.4 · statistics 0.0 · write brief 127.2
+- **Brief text:** template; models: groq/openai/gpt-oss-120b, groq/openai/gpt-oss-120b (cached), groq/openai/gpt-oss-20b, groq/openai/gpt-oss-20b (cached), nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (cached); prompt version 2026-12-13.10
+- **Data:** Adzuna job search API (live postings), generated 2026-12-13 11:22 UTC
+- **Time by stage (s):** understand request 0.0 · plan search 0.0 · fetch postings 0.0 · relevance check 0.0 · analyse postings 287.3 · statistics 0.0 · write brief 123.1
 **Questions asked**
 
 - Q: Which engineering discipline? A: Software engineer
@@ -55,16 +55,8 @@
 
 **Warnings**
 
-- Skill-name merging LLM failed for 150 names; counted them as written (nvidia/nvidia/nemotron-3.5-lightning-30b-a3b: invalid output: 1 validation error for SkillCanonicalMap
-mappings
-  Input should be a valid list [type=list_type, input_value='[{"raw": "mobile develop..."contextualized risk"}; groq/openai/gpt-oss-120b: BadRequestError: Error code: 400 - {'error': {'message': 'Failed to parse tool call arguments as JSON', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_gener; openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: OpenAIRateLimitError: Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?ut).
+- Skill-name merging LLM failed for 150 names; counted them as written (nvidia/nvidia/nemotron-3.5-lightning-30b-a3b: OpenAITimeoutError: Request timed out.; groq/openai/gpt-oss-120b: RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01knsgvw0qf65vxgdm07g2qsbs` service tier `on_de; openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: OpenAIRateLimitError: Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?ut).
 - The brief text uses the deterministic template because the LLM draft failed validation: brief LLM unavailable: groq/openai/gpt-oss-120b: RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01knsgvw0qf65vxgdm07g2qsbs` service tier `on_de; nvidia/nvidia/nemotron-3.5-lightning-30b-a3b: OpenAITimeoutError: Request
-- batch 13: 1 postings missing from the model's output
-- batch 18: 1 postings missing from the model's output
-- batch 19: 1 postings missing from the model's output
-- batch 24: 1 postings missing from the model's output
-- batch 25: 1 postings missing from the model's output
-- 24 extracted facts were discarded because their quoted evidence did not appear in the posting text.
 
 **Searches made**
 

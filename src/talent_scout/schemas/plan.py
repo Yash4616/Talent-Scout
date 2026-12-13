@@ -51,7 +51,7 @@ class SearchPlan(BaseModel):
     distance_km: int | None = Field(default=None, ge=5, le=250)
     require_area_terms: list[str] = Field(
         default_factory=list,
-        description="Location names every posting's Adzuna area hierarchy must contain",
+        description="Adzuna area labels; a posting must list at least one of them to count",
     )
     max_days_old: int = Field(default=30, ge=1, le=120)
     target_postings: int = Field(default=150, ge=10, le=400)

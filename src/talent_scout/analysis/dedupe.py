@@ -87,6 +87,7 @@ def has_excluded_term(title: str, exclude_terms: list[str]) -> str | None:
 def location_matches(p: Posting, required_terms: list[str]) -> bool | None:
     """Check Adzuna's location hierarchy (e.g. ['US', 'Texas', 'Travis County', 'Austin']).
 
+    True if the hierarchy lists ANY of the terms: a metro such as Delhi NCR spans several states.
     None means the posting has no hierarchy to check (kept, counted as unverified).
     """
     if not required_terms:
@@ -94,4 +95,4 @@ def location_matches(p: Posting, required_terms: list[str]) -> bool | None:
     if not p.location_area:
         return None
     area = {normalize(a) for a in p.location_area}
-    return all(normalize(t) in area for t in required_terms)
+    return any(normalize(t) in area for t in required_terms)

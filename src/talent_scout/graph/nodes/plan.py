@@ -18,7 +18,6 @@ from talent_scout.prompts.search import plan_messages
 from talent_scout.schemas.plan import PlanEdit, SearchPlan, SearchPlanDraft
 from talent_scout.schemas.request import ResolvedRequest
 
-CITY_RADIUS_KM = 25
 SENIORITY_WORDS = {
     "intern",
     "junior",
@@ -49,8 +48,8 @@ def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> Sear
         exclude_terms=draft.exclude_terms if draft else [],
         country_code=resolved.country_code,
         where=resolved.where,
-        distance_km=CITY_RADIUS_KM if resolved.city else None,
-        require_area_terms=[resolved.region] if resolved.region else [],
+        distance_km=resolved.distance_km,
+        require_area_terms=list(resolved.area_terms),
         max_days_old=draft.max_days_old if draft else 30,
         target_postings=draft.target_postings if draft else 150,
         rationale=draft.rationale if draft else "Fallback plan: the requested role only.",
@@ -137,7 +136,9 @@ def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     """Each level strictly widens the search; the changes are recorded for the brief.
 
     Level 1: more title synonyms (LLM), a longer date window, a wider city radius.
-    Level 2: drop seniority from titles; widen the location (city -> region -> whole country).
+    Level 2: drop seniority from titles; widen the location: a city goes to its region when
+    known (otherwise the largest radius, since switching a city request to a whole country would
+    answer a different question); a region goes to the whole country.
     """
     plan, resolved = state["plan"], state["resolved"]
     level = state.get("broaden_count", 0) + 1
@@ -174,9 +175,13 @@ def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         if stripped != new.title_variants:
             new.title_variants = stripped[:8]
             changes.append("seniority removed from search titles")
-        if resolved.city and resolved.region and new.where == resolved.city:
+        if resolved.city and resolved.region and not resolved.metro and new.where == resolved.city:
             new.where, new.distance_km = resolved.region, None
             changes.append(f"location widened from {resolved.city} to all of {resolved.region}")
+        elif resolved.city and new.where == resolved.city:
+            if (new.distance_km or 0) < 100:
+                new.distance_km = 100
+                changes.append(f"search radius widened to 100 km around {resolved.city}")
         elif new.where:
             new.where, new.distance_km, new.require_area_terms = None, None, []
             changes.append(f"location widened to all of {resolved.country_name}")

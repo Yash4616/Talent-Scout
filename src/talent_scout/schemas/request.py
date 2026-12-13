@@ -131,6 +131,12 @@ class ResolvedRequest(BaseModel):
     location_label: str = Field(description="Human-readable location for the brief")
     region: str | None = None
     city: str | None = None
+    distance_km: int | None = Field(default=None, description="Search radius around `where`")
+    area_terms: list[str] = Field(
+        default_factory=list,
+        description="Adzuna area labels; a posting must list at least one to count as local",
+    )
+    metro: str | None = Field(default=None, description="Cross-state metro searched, if any")
     seniority: Seniority | None = None
     work_mode: WorkMode | None = None
     local_currency: str

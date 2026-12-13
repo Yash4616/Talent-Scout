@@ -301,6 +301,18 @@ def resolve_request(state: ScoutState) -> dict:
 
     parts = [p for p in (req.city, req.region, geo.country_name(country)) if p]
     where = req.city or req.region
+    metro = geo.metro_for(country, req.city, req.region)
+    if metro:
+        distance, area_terms = metro.radius_km, list(metro.regions)
+        centre = where
+        parts = [f"{centre} ({metro.name}, within {metro.radius_km} km)", geo.country_name(country)]
+        assumptions.append(
+            f"Searched within {metro.radius_km} km of {centre} to cover the {metro.name} job "
+            f"market, which spans {', '.join(metro.regions)}."
+        )
+    else:
+        distance = geo.CITY_RADIUS_KM if req.city else None
+        area_terms = [req.region] if req.region else []
     return {
         "abort_reason": None,
         "resolved": ResolvedRequest(
@@ -311,6 +323,9 @@ def resolve_request(state: ScoutState) -> dict:
             location_label=", ".join(parts),
             region=req.region,
             city=req.city,
+            distance_km=distance,
+            area_terms=area_terms,
+            metro=metro.name if metro else None,
             seniority=req.seniority,
             work_mode=req.work_mode,
             local_currency=local,

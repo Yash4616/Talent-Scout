@@ -34,11 +34,14 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
 
-    # PROVISIONAL model ids — confirm with scripts/probe_models.py (models get renamed/retired).
-    primary_model: str = "llama-3.3-70b-versatile"
-    extraction_model: str = "llama-3.1-8b-instant"
-    openrouter_model: str = ""
-    nvidia_model: str = ""
+    # Chosen from scripts/probe_models.py results (docs/phase0_model_probe.md, 2026-12-13): each
+    # passed tool calling and both structured-output methods. All are free tiers. Groq limits
+    # (from its response headers): 1,000 requests/day and 8,000 tokens/minute PER MODEL, so the
+    # bulk extraction work runs on a different model from the reasoning steps.
+    primary_model: str = "openai/gpt-oss-120b"
+    extraction_model: str = "openai/gpt-oss-20b"
+    openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     # "function_calling" has the broadest support; switch to "json_schema" per probe results.
     structured_method: str = "function_calling"
     llm_requests_per_second: float = 0.4  # ~24 RPM per provider, under Groq's ~30 RPM free tier

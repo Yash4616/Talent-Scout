@@ -172,6 +172,27 @@ def test_too_few_postings_broadens_twice_then_continues(graph):
     assert any(c["where"] == "Karnataka" for c in jobs.calls)
 
 
+def test_delhi_searches_the_whole_ncr_metro(graph):
+    """Most Delhi-area jobs are in Gurgaon (Haryana) and Noida (Uttar Pradesh): the search must
+    use the metro radius and the location check must accept all three states."""
+    delhi = HiringRequest(role="Data Analyst", location_text="Delhi", city="Delhi", country="in")
+    ncr = (
+        make_postings(20, prefix="g", area=("India", "Haryana", "Gurgaon"))
+        + make_postings(15, prefix="n", area=("India", "Uttar Pradesh", "Noida"))
+        + make_postings(5, prefix="d", area=("India", "Delhi", "New Delhi"))
+        + make_postings(3, prefix="x", area=("India", "Karnataka", "Bangalore"))
+    )
+    llm = ScriptedLLM(default_handlers(delhi))
+    jobs = FakeJobs({"data analyst": ncr})
+    _, snap = start(graph, "Data Analyst, Delhi", ctx(llm, jobs))
+    v = snap.values
+    assert v["resolved"].metro == "Delhi NCR"
+    assert jobs.calls[0]["where"] == "Delhi" and jobs.calls[0]["distance_km"] == 50
+    assert len(v["relevant_ids"]) == 40 and v["enough_postings"]
+    assert all(v["excluded"][p.id].startswith("outside") for p in ncr if p.id.startswith("x"))
+    assert any("Delhi NCR" in a for a in v["brief"].run_notes.assumptions)
+
+
 def test_zero_postings_gives_honest_no_data_brief(graph):
     llm = ScriptedLLM(default_handlers(BANGALORE))
     jobs = FakeJobs({})

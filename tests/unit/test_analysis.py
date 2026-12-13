@@ -82,6 +82,22 @@ def test_location_matches_area():
     assert location_matches(p, ["Texas"]) is True
     assert location_matches(p, ["California"]) is False
     assert location_matches(Posting(id="2", title="x"), ["Texas"]) is None
+    # metros spanning several states: listing any one of them counts as local
+    gurgaon = Posting(id="3", title="x", location_area=["India", "Haryana", "Gurgaon"])
+    assert location_matches(gurgaon, ["Delhi", "Haryana", "Uttar Pradesh"]) is True
+
+
+def test_metro_lookup():
+    from talent_scout.analysis.geo import metro_for
+
+    assert metro_for("in", "Delhi").name == "Delhi NCR"
+    assert metro_for("in", "New Delhi", "Delhi").name == "Delhi NCR"
+    assert metro_for("in", None, "NCR").name == "Delhi NCR"
+    assert metro_for("us", "New York City", "New York").name == "New York metro area"
+    assert metro_for("us", "Washington", "District of Columbia").name == "Washington DC metro area"
+    assert metro_for("us", "Washington, D.C.").regions[0] == "Washington, D.C."
+    assert metro_for("in", "Bangalore", "Karnataka") is None
+    assert metro_for("us", "Delhi") is None  # Delhi, NY is not Delhi NCR
 
 
 def test_wilson_and_bootstrap():

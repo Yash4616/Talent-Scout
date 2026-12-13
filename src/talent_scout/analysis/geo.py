@@ -6,6 +6,9 @@ that becomes a clarifying question rather than a failed run.
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+
 # Adzuna country endpoint -> (display name, local currency)
 ADZUNA_COUNTRIES: dict[str, tuple[str, str]] = {
     "at": ("Austria", "EUR"),
@@ -121,3 +124,50 @@ def local_currency(code: str) -> str:
 
 def supported_country_list() -> str:
     return ", ".join(name for name, _ in sorted(ADZUNA_COUNTRIES.values()))
+
+
+# ---- city radius and metro areas -----------------------------------------------------------------
+CITY_RADIUS_KM = 25  # default Adzuna `distance` around a named city
+
+
+@dataclass(frozen=True)
+class Metro:
+    name: str
+    radius_km: int
+    regions: tuple[str, ...]  # Adzuna location.area labels of every state the metro spans
+
+
+# Job markets that cross state lines: a 25 km radius plus a one-state filter would miss most of
+# their postings. Radii and labels were checked against live Adzuna results on 2026-12-13, e.g.
+# "data analyst" within 50 km of Delhi returned 28 Haryana (Gurgaon), 13 Uttar Pradesh (Noida)
+# and only 6 Delhi postings. Add a metro only after the same check.
+_DELHI = Metro("Delhi NCR", 50, ("Delhi", "Haryana", "Uttar Pradesh"))
+_NEW_YORK = Metro("New York metro area", 40, ("New York", "New Jersey", "Connecticut"))
+_WASHINGTON = Metro("Washington DC metro area", 40, ("Washington, D.C.", "Maryland", "Virginia"))
+METROS: dict[tuple[str, str], Metro] = {
+    ("in", "delhi"): _DELHI,
+    ("in", "new delhi"): _DELHI,
+    ("in", "delhi ncr"): _DELHI,
+    ("in", "ncr"): _DELHI,
+    ("us", "new york"): _NEW_YORK,
+    ("us", "new york city"): _NEW_YORK,
+    ("us", "nyc"): _NEW_YORK,
+    ("us", "washington dc"): _WASHINGTON,
+}
+_DC_REGIONS = {"dc", "district of columbia", "washington dc"}
+
+
+def _place_key(name: str | None) -> str:
+    # "Washington, D.C." -> "washington dc": drop periods first so initials stay together
+    return " ".join(re.sub(r"[^a-z ]", " ", (name or "").lower().replace(".", "")).split())
+
+
+def metro_for(country: str | None, city: str | None, region: str | None = None) -> Metro | None:
+    """The cross-state metro a city (or, failing that, a region such as "NCR") belongs to,
+    if it is one we have verified."""
+    if not country:
+        return None
+    key = _place_key(city)
+    if key == "washington" and _place_key(region) in _DC_REGIONS:
+        key = "washington dc"
+    return METROS.get((country.lower(), key)) or METROS.get((country.lower(), _place_key(region)))

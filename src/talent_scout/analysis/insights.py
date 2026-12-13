@@ -37,21 +37,34 @@ def build_insights(
 
     # 1. Demand volume
     per_week = f"{d.postings_per_week:.0f}" if d.postings_per_week is not None else "n/a"
+    facts = {
+        "relevant_postings": str(d.relevant_postings),
+        "unique_employers": str(d.unique_employers),
+        "window_days": str(d.window_days),
+        "postings_per_week": per_week,
+    }
+    text = (
+        f"{d.relevant_postings} relevant {role} postings in {location} from "
+        f"{d.unique_employers} employers in the last {d.window_days} days "
+        f"(about {per_week} per week)."
+    )
+    if d.estimated_relevant_total is not None and d.adzuna_reported_total:
+        facts["adzuna_reported_total"] = f"{d.adzuna_reported_total:,}"
+        facts["estimated_relevant_total"] = f"{d.estimated_relevant_total:,}"
+        facts["estimated_per_week"] = f"{d.estimated_per_week:.0f}"
+        text = (
+            f"{d.relevant_postings} relevant {role} postings were analysed in {location} from "
+            f"{d.unique_employers} employers over the last {d.window_days} days. Adzuna reports "
+            f"{d.adzuna_reported_total:,} matching postings for this search; scaled by the "
+            f"relevance rate seen here, that is roughly {d.estimated_relevant_total:,} relevant "
+            f"postings (about {d.estimated_per_week:.0f} per week), an estimate rather than a count."
+        )
     out.append(
         Insight(
             id="demand_volume",
             dimension="demand",
-            facts={
-                "relevant_postings": str(d.relevant_postings),
-                "unique_employers": str(d.unique_employers),
-                "window_days": str(d.window_days),
-                "postings_per_week": per_week,
-            },
-            default_text=(
-                f"{d.relevant_postings} relevant {role} postings in {location} from "
-                f"{d.unique_employers} employers in the last {d.window_days} days "
-                f"(about {per_week} per week)."
-            ),
+            facts=facts,
+            default_text=text,
             n_postings=d.relevant_postings,
             confidence=demand_conf[0],
             confidence_reason=demand_conf[1],

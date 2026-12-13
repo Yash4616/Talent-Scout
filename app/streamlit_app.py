@@ -23,6 +23,8 @@ except Exception:  # no secrets file locally
     pass
 
 from talent_scout.config import get_settings  # noqa: E402
+from talent_scout.graph.nodes.intake import PREFS_KEY, PREFS_NAMESPACE  # noqa: E402
+from talent_scout.schemas.request import UserPrefs  # noqa: E402
 from talent_scout.session import (  # noqa: E402
     NODE_LABELS,
     RunResult,
@@ -37,6 +39,13 @@ st.set_page_config(page_title="Talent Market Scout", layout="wide")
 @st.cache_resource
 def _app():
     return build_app()
+
+
+def _saved_review_pref(user_id: str) -> bool:
+    """The plan-review preference this user saved in the LangGraph Store (default on)."""
+    graph, _ = _app()
+    item = graph.store.get((PREFS_NAMESPACE, user_id or "anonymous"), PREFS_KEY)
+    return UserPrefs.model_validate(item.value).review_plan if item else True
 
 
 def _session(review_plan: bool) -> ScoutSession:
@@ -70,7 +79,9 @@ def _run(fn, *args) -> RunResult:
 with st.sidebar:
     st.header("Settings")
     user_id = st.text_input("User id (for remembered preferences)", value="demo-user")
-    review_plan = st.toggle("Review the search plan before fetching", value=True)
+    review_plan = st.toggle(
+        "Review the search plan before fetching", value=_saved_review_pref(user_id)
+    )
     if st.button("Start a new run"):
         st.query_params.clear()
         st.session_state.pop("result", None)
@@ -111,21 +122,24 @@ if result.status == "needs_input":
                 st.markdown(
                     f"**{q['question']}**  \n<small>{q['why']}</small>", unsafe_allow_html=True
                 )
+                # The free-text box is always shown: widgets inside a form don't rerun the script
+                # until submit, so a box revealed by picking "Other" would arrive empty.
                 choice = (
                     st.radio(
                         "Choose",
-                        q["options"] + ["Other"],
+                        q["options"],
                         key=f"c_{q['id']}",
                         horizontal=True,
                         label_visibility="collapsed",
                     )
                     if q["options"]
-                    else "Other"
+                    else ""
                 )
-                other = (
-                    st.text_input("Your answer", key=f"o_{q['id']}") if choice == "Other" else ""
+                typed = st.text_input(
+                    "Or type your own answer" if q["options"] else "Your answer",
+                    key=f"o_{q['id']}",
                 )
-                answers[q["id"]] = other if choice == "Other" else choice
+                answers[q["id"]] = typed.strip() or choice
             if st.form_submit_button("Continue"):
                 st.session_state["result"] = _run(session.resume, answers)
                 st.rerun()

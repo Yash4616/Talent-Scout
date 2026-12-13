@@ -48,19 +48,28 @@ ANNUAL_FLOOR = {
     "PLN": 30_000,
 }
 ANNUAL_CEILING_MULTIPLE = 100  # floor x100 (e.g. USD 1.5M) is treated as an outlier ceiling
+HOURLY_AMBIGUOUS_MULTIPLE = (
+    20  # hourly guess above floor x20 a year (USD ~144/h): likely a day rate
+)
+RANGE_MAX_RATIO = 5  # a quoted range whose ends differ more than this is not trusted
 
 
 def infer_period(value: float, currency: str) -> PayPeriod:
     """Guess the pay period from magnitude relative to the currency's annual floor.
 
     value >= floor -> annual; value x12 >= floor -> monthly; value x2080 >= floor -> hourly.
-    Known failure: a low part-time annual salary can look monthly. Text-stated periods win.
+    A value that would be a very high hourly rate (over HOURLY_AMBIGUOUS_MULTIPLE x the floor a
+    year, e.g. GBP 400) is more likely a contractor DAY rate; it is left unknown (and dropped)
+    rather than guessed. Known failure: a low part-time annual salary can look monthly, and a
+    weekly figure can look monthly. Text-stated periods win over all of this.
     """
     floor = ANNUAL_FLOOR.get(currency, 10_000)
     if value >= floor:
         return PayPeriod.YEAR
     if value * 12 >= floor:
         return PayPeriod.MONTH
+    if value * 2080 >= floor * HOURLY_AMBIGUOUS_MULTIPLE:
+        return PayPeriod.UNKNOWN
     if value * 2080 >= floor:
         return PayPeriod.HOUR
     return PayPeriod.UNKNOWN
@@ -74,10 +83,18 @@ class ParsedPay:
 
 
 _NUM = re.compile(
-    r"(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
+    r"(?<![:\d])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
     r"(k\b|lpa\b|lakhs?\b|lacs?\b|l\b|cr\b|crores?\b|million\b|mn\b)?",
     re.IGNORECASE,
 )
+# numbers that are not pay: "15% bonus", "40 hours/week", "401(k)", "3 years", "5 days"
+_NOT_PAY_AFTER = re.compile(
+    r"\s*(%|percent|\(k\)|hours?\b|hrs?\b(?!\s*\))|days?\b|weeks?\b|months?\b|years?\b|yrs?\b"
+    r"|employees|people|\+\s*years)",
+    re.IGNORECASE,
+)
+# a clock time ("9 pm", "9:30"); "50,000 pm" is Indian shorthand for per month, so only 1-12
+_CLOCK_AFTER = re.compile(r"\s*([ap]\.?m\.?\b|:\d\d)", re.IGNORECASE)
 _MULT = {
     "k": 1e3,
     "lpa": 1e5,
@@ -112,25 +129,34 @@ _PERIODS = [
 def parse_salary_text(text: str) -> ParsedPay | None:
     """Parse a quoted pay figure such as '₹8-12 LPA', '$45/hr', '£30,000 - £35,000', '$120k'.
 
-    Returns None when no usable number is present. A shared suffix applies to both ends of a
-    range ('8-12 LPA' -> 8 LPA to 12 LPA).
+    Returns None when no usable number is present. A shared suffix applies to a bare number on
+    the other end of a range only when it is a short figure ('8-12 LPA' -> 8 LPA to 12 LPA; but
+    '$90,000 - 110K' keeps 90,000 as is). Numbers that are clearly not pay ('15% bonus',
+    '40 hours/week', '401(k)') are skipped, and a range whose ends differ more than
+    RANGE_MAX_RATIO times is rejected rather than trusted.
     """
     if not text:
         return None
     found = []
     for m in _NUM.finditer(text):
         raw, suffix = m.group(1), (m.group(2) or "").lower()
+        if not suffix and _NOT_PAY_AFTER.match(text, m.end(1)):
+            continue
         try:
             value = float(raw.replace(",", ""))
         except ValueError:
+            continue
+        if not suffix and value <= 12 and _CLOCK_AFTER.match(text, m.end(1)):
             continue
         found.append((value, suffix))
     if not found:
         return None
     found = found[:2]
     shared = next((s for _, s in reversed(found) if s), "")
-    values = [v * _MULT.get(s or shared, 1) for v, s in found]
+    values = [v * _MULT.get(s or (shared if v < 1000 else ""), 1) for v, s in found]
     if any(v <= 0 for v in values):
+        return None
+    if max(values) / min(values) > RANGE_MAX_RATIO:
         return None
     period = PayPeriod.UNKNOWN
     for pattern, p in _PERIODS:
@@ -194,7 +220,8 @@ def observe(posting: Posting, extraction: PostingExtraction | None, currency: st
             period=period,
             converted=period is not PayPeriod.YEAR,
         ),
-        predicted_excluded=predicted,
+        # pay came from the posting text, so the job-board estimate was replaced, not excluded
+        predicted_excluded=False,
     )
 
 

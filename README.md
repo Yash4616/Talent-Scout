@@ -5,7 +5,7 @@ A human-in-the-loop agent built with **LangGraph + LangChain**. It turns a hirin
 are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
 Every number traces back to real Adzuna job postings.
 
-> **Status:** the offline test suite (59 tests) passes. The live behaviour against Adzuna and
+> **Status:** the offline test suite passes. The live behaviour against Adzuna and
 > Groq has **not yet been verified**: Phase 0 in [docs/ROADMAP.md](docs/ROADMAP.md) is pending
 > API keys, and the live prompt evals (62 hand-labelled cases) are written but not yet run.
 > Values marked *PROVISIONAL* in `src/talent_scout/config.py` will be calibrated on
@@ -142,7 +142,7 @@ All thresholds live in `config.py` (`Thresholds`).
 | Enough postings | ≥ 30 *relevant* postings | The same floor as High-confidence salary. Below it, medians and shares are unstable |
 | Confidence: shares (skills, remote, disclosure) | High: n ≥ 40 and Wilson 95% CI half-width ≤ 10pp. Medium: n ≥ 15 and ≤ 20pp. Otherwise Low | Ties the tag to statistical precision, not sample size alone. A rare skill measured on 200 postings can be High |
 | Confidence: salary median | High: ≥ 30 salaries and bootstrap CI within ±10% of the median. Medium: ≥ 10 and ±25%. Capped at Medium if > 30% were converted from hourly or monthly pay | Converted pay carries assumptions (hours per year) |
-| Confidence: demand | High if the target was met without broadening. Medium if broadened. Low if still below 30 | Broadening means local demand is thin |
+| Confidence: demand | High if at least 30 relevant postings were found without broadening. Medium if that needed broadening. Low if still below 30 | Broadening means local demand is thin |
 | Hiring outlook | Points rubric: posting volume per week, employer breadth, freshness, seniority, broadening. *PROVISIONAL cut-offs* | See the limitations below |
 | Salary band shown | Only with ≥ 5 disclosed salaries | Fewer is anecdote, not a band |
 

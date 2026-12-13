@@ -7,8 +7,10 @@ real Adzuna data (Phase 0); README.md#thresholds explains each one.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
+from dotenv import dotenv_values
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,6 +46,9 @@ class Settings(BaseSettings):
     nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     # "function_calling" has the broadest support; switch to "json_schema" per probe results.
     structured_method: str = "function_calling"
+    # Groq free tier: 8,000 tokens/minute per model (response headers, 2026-12-13); keep headroom
+    # for estimation error. 0 disables the token budget (e.g. on a paid tier).
+    groq_tokens_per_minute: int = 7000
     llm_requests_per_second: float = 0.4  # ~24 RPM per provider, under Groq's ~30 RPM free tier
     llm_max_parse_retries: int = 1
 
@@ -96,4 +101,13 @@ class Thresholds:
 
 @lru_cache
 def get_settings() -> Settings:
+    _export_tracing_env()
     return Settings()
+
+
+def _export_tracing_env(path: str = ".env") -> None:
+    """pydantic-settings reads .env into Settings only, but LangSmith tracing reads os.environ.
+    Export just the LANGSMITH_*/LANGCHAIN_* lines; API keys stay inside Settings."""
+    for key, value in dotenv_values(path).items():
+        if key.startswith(("LANGSMITH_", "LANGCHAIN_")) and value and key not in os.environ:
+            os.environ[key] = value

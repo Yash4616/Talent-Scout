@@ -6,6 +6,7 @@ import html
 import re
 from datetime import UTC, datetime
 from typing import Any, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import BaseModel, Field
 
@@ -23,6 +24,16 @@ def _to_float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return f if f > 0 else None
+
+
+def _strip_tracking(url: Any) -> str | None:
+    """Drop utm_* query parameters: Adzuna puts the API app_id in utm_source, and the links are
+    shown to users and saved in samples/. The job page opens the same without them."""
+    if not url:
+        return None
+    parts = urlsplit(str(url))
+    query = [(k, v) for k, v in parse_qsl(parts.query) if not k.lower().startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 def _to_bool_flag(value: Any) -> bool | None:
@@ -86,7 +97,7 @@ class Posting(BaseModel):
             location_area=[str(a) for a in area] if isinstance(area, list) else [],
             description=_clean_text(raw.get("description")),
             created=_to_datetime(raw.get("created")),
-            url=raw.get("redirect_url"),
+            url=_strip_tracking(raw.get("redirect_url")),
             salary_min=_to_float(raw.get("salary_min")),
             salary_max=_to_float(raw.get("salary_max")),
             salary_is_predicted=_to_bool_flag(raw.get("salary_is_predicted")),

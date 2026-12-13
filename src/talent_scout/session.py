@@ -99,6 +99,12 @@ class ScoutSession:
         user_id: str = "anonymous",
         on_event: Callable[[str, dict], None] | None = None,
     ) -> RunResult:
+        # One run per thread: list fields accumulate through reducers, so a second request on a
+        # used thread would mix two runs' postings and notes. Resume it, or use a new thread.
+        if self.graph.get_state(self.config).values:
+            raise ValueError(
+                f"thread {self.thread_id} already holds a run; resume it or start a new thread"
+            )
         return self._drive({"raw_request": raw_request, "user_id": user_id}, on_event)
 
     def resume(self, value: Any, on_event: Callable[[str, dict], None] | None = None) -> RunResult:

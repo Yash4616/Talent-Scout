@@ -10,6 +10,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
+from talent_scout.analysis import geo
 from talent_scout.analysis.dedupe import matches_any_variant
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import ScoutState
@@ -35,6 +36,22 @@ SENIORITY_WORDS = {
 CLEAR_MESSAGES = [RemoveMessage(id=REMOVE_ALL_MESSAGES)]
 
 
+def searched_label(plan: SearchPlan, resolved: ResolvedRequest) -> str:
+    """Human-readable name of the area a plan actually searches."""
+    country = resolved.country_name
+    where, km = plan.where, plan.distance_km
+    if not where:
+        return country
+    if where == resolved.city:
+        if resolved.metro:
+            return f"{where} ({resolved.metro}, within {km or 0} km), {country}"
+        base = ", ".join(p for p in (where, resolved.region, country) if p)
+        return f"{base} (within {km} km)" if km and km != geo.CITY_RADIUS_KM else base
+    if where == resolved.region:
+        return f"{where}, {country}"
+    return f"{where} (within {km} km), {country}" if km else f"{where}, {country}"
+
+
 def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> SearchPlan:
     variants = list(draft.title_variants) if draft else []
     role_variant = resolved.role.lower()
@@ -43,7 +60,7 @@ def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> Sear
     # Guard: the requested role itself must be searched, whatever the LLM proposed.
     if not any(matches_any_variant(v, [resolved.role]) for v in variants):
         variants.insert(0, role_variant)
-    return SearchPlan(
+    plan = SearchPlan(
         title_variants=variants[:5],
         exclude_terms=draft.exclude_terms if draft else [],
         country_code=resolved.country_code,
@@ -54,6 +71,8 @@ def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> Sear
         target_postings=draft.target_postings if draft else 150,
         rationale=draft.rationale if draft else "Fallback plan: the requested role only.",
     )
+    plan.location_label = searched_label(plan, resolved)
+    return plan
 
 
 def plan_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
@@ -117,6 +136,10 @@ def review_plan(state: ScoutState) -> dict:
         new_plan = SearchPlan.model_validate({**plan.model_dump(), **fields})
     except (ValidationError, ValueError) as exc:
         return {"plan_review_error": f"Edit rejected: {exc}"}
+    if "where" in fields and fields["where"] != plan.where:
+        # the state filter belonged to the old location; it cannot be derived for a typed place
+        new_plan.require_area_terms = []
+    new_plan.location_label = searched_label(new_plan, state["resolved"])
     summary = ", ".join(f"{k}={v}" for k, v in fields.items())
     return {
         "plan": new_plan,
@@ -167,7 +190,7 @@ def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         if new.max_days_old < 60:
             new.max_days_old = 60
             changes.append("date window widened to 60 days")
-        if new.where and new.distance_km:
+        if new.where and new.distance_km and new.distance_km < 100:
             new.distance_km = min(new.distance_km * 2, 100)
             changes.append(f"search radius widened to {new.distance_km} km")
     else:
@@ -192,6 +215,7 @@ def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     if not changes:  # nothing left to widen: say so rather than pretend
         changes.append("no further way to widen the search; re-fetching")
     new.broaden_level = level
+    new.location_label = searched_label(new, resolved)
     return {
         **update,
         "plan": new,

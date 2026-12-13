@@ -50,6 +50,12 @@ def demand_stats(
     employers = _grouped_display([p.company for p in relevant if p.company], normalize_company)
     with_employer = sum(n for _, n in employers)
     top5 = sum(n for _, n in employers[:5])
+    # The sample is capped by the plan's target, so it cannot show market size. Adzuna's own
+    # total for the search, scaled by the relevance rate seen in the sample, can.
+    estimate = est_week = None
+    if reported_total and raw_count and reported_total > raw_count:
+        estimate = max(len(relevant), round(reported_total * len(relevant) / raw_count))
+        est_week = estimate / (window_days / 7) if window_days else None
     return DemandStats(
         raw_postings_fetched=raw_count,
         relevant_postings=len(relevant),
@@ -68,6 +74,8 @@ def demand_stats(
         top5_postings=top5,
         top5_employer_share=(top5 / with_employer) if with_employer else None,
         postings_per_week=(in_window / (window_days / 7)) if window_days else None,
+        estimated_relevant_total=estimate,
+        estimated_per_week=est_week,
     )
 
 

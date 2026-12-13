@@ -33,7 +33,9 @@ class BriefNarrative(BaseModel):
     )
     suggested_title: str = Field(description="Exactly one of the given title candidates")
     lead_skills: list[str] = Field(
-        min_length=1, max_length=6, description="3-6 skills chosen from the given skill candidates"
+        default_factory=list,
+        max_length=6,
+        description="3-6 skills chosen from the given skill candidates; empty if there are none",
     )
 
 

@@ -97,15 +97,21 @@ def main(argv: list[str] | None = None) -> int:
     if missing:
         print("Missing required keys in .env: " + ", ".join(missing) + " (see .env.example)")
         return 3
-    request = args.request or input("Hiring request (role, location): ").strip()
+    if args.thread and args.request:
+        print("Use --thread alone to resume a run; a new request needs a new thread.")
+        return 2
     graph, make_context = build_app()
     session = ScoutSession(graph, make_context(args.review), thread_id=args.thread)
     print(f"thread: {session.thread_id}")
-    result = (
-        session.current()
-        if args.thread and not args.request
-        else session.start(request, args.user, _progress)
-    )
+    if args.thread:
+        result = session.current()
+        request = result.values.get("raw_request") or "run"
+        if not result.values:
+            print(f"No run found for thread {args.thread}.")
+            return 2
+    else:
+        request = args.request or input("Hiring request (role, location): ").strip()
+        result = session.start(request, args.user, _progress)
     scripted = list(args.answer)
     while result.status == "needs_input":
         result = session.resume(_answer_interrupt(result.interrupt, scripted), _progress)

@@ -56,6 +56,11 @@ class SearchPlan(BaseModel):
     max_days_old: int = Field(default=30, ge=1, le=120)
     target_postings: int = Field(default=150, ge=10, le=400)
     rationale: str = ""
+    location_label: str = Field(
+        default="",
+        description="The area actually searched, for the brief; kept in step with `where` and "
+        "`distance_km` when the user edits the plan or the search is broadened",
+    )
     broaden_level: int = 0
 
     @field_validator("title_variants", "exclude_terms")

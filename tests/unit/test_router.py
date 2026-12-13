@@ -94,3 +94,23 @@ def test_with_tools_falls_back():
     router = LLMRouter({"reasoning": [Provider("a", Broken()), Provider("b", good)]})
     msg, label = router.with_tools([HumanMessage("go")], [])
     assert msg.content == "done" and label == "b"
+
+
+def test_token_budget_waits_then_gives_up_and_settles_actual_usage():
+    from talent_scout.infra.ratelimit import TokenWindowLimiter
+
+    clock = {"t": 0.0}
+    slept = []
+
+    def sleep(s):
+        slept.append(s)
+        clock["t"] += s
+
+    lim = TokenWindowLimiter(1000, sleep=sleep, clock=lambda: clock["t"])
+    first = lim.acquire(800)
+    assert first is not None and not slept
+    assert lim.acquire(800, max_wait=10) is None  # budget full and the window won't clear in 10s
+    lim.settle(first, 100)  # the call actually used far less than estimated
+    assert lim.acquire(800, max_wait=10) is not None
+    big = TokenWindowLimiter(100, sleep=sleep, clock=lambda: clock["t"])
+    assert big.acquire(5000) is not None  # larger than the budget: allowed when the window is empty

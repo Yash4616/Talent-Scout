@@ -384,3 +384,36 @@ def test_paused_run_resumes_after_restart_with_sqlite(tmp_path):
     graph2 = build_graph(saver2, store2)
     snap = resume(graph2, config, "Software", context)
     assert "brief" in snap.values and snap.values["resolved"].role == "Software Engineer"
+
+
+def test_plan_edit_of_location_updates_filter_and_brief_location(graph):
+    mumbai = make_postings(60, prefix="m", area=("India", "Maharashtra", "Mumbai"))
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    context = ctx(llm, FakeJobs({"data analyst": mumbai}), review_plan=True)
+    config, _ = start(graph, "Data Analyst, Bangalore", context)
+    snap = resume(graph, config, {"action": "edit", "changes": {"where": "Mumbai"}}, context)
+    v = snap.values
+    assert v["plan"].require_area_terms == []  # the Karnataka filter no longer applies
+    assert v["brief"].location.startswith("Mumbai") and "Bangalore" not in v["brief"].location
+    assert len(v["relevant_ids"]) == 60
+
+
+def test_broadened_location_is_what_the_brief_reports(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    jobs = FakeJobs({"data analyst": make_postings(8)})
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
+    v = snap.values
+    assert v["plan"].where == "Karnataka"  # widened city -> state on the second broaden
+    assert v["brief"].location == "Karnataka, India"
+    demand = next(i for i in v["brief"].insights if i.id == "demand_volume")
+    assert "Karnataka, India" in demand.text
+
+
+def test_a_used_thread_cannot_start_a_second_run(graph):
+    from talent_scout.session import ScoutSession
+
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    session = ScoutSession(graph, ctx(llm, FakeJobs({"data analyst": make_postings(40)})))
+    assert session.start("Data Analyst, Bangalore").status == "done"
+    with pytest.raises(ValueError, match="already holds a run"):
+        session.start("Data Analyst, Bangalore")

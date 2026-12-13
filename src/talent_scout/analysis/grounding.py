@@ -33,8 +33,14 @@ _MULT = {
     "billion": 1e9,
 }
 
-# Numbers that carry no claim: list counts ('top 3'), the 2-3 sentence brief format, years.
-_HARMLESS_INTS = set(range(0, 11))
+# Numbers that carry no claim, recognised by their context rather than their size alone (a bare
+# small integer can be an invented count, so it must be grounded like any other number):
+# list sizes ("top 3", "3 most requested") and calendar years ("in 2026", not "USD 2,050").
+_LIST_BEFORE = re.compile(r"\btop\s*$", re.IGNORECASE)
+_LIST_AFTER = re.compile(
+    r"^\s*(most|largest|biggest|leading|main|key|top|highest|lowest)\b", re.IGNORECASE
+)
+_MONEY_BEFORE = re.compile(r"(\b[A-Z]{3}|[$£€₹¥]|\bRs\.?)\s*$")
 
 
 @dataclass(frozen=True)
@@ -42,17 +48,33 @@ class FoundNumber:
     value: float
     is_percent: bool
     text: str
+    harmless: bool = False  # a list size or a calendar year, judged from the surrounding words
 
 
 def extract_numbers(text: str) -> list[FoundNumber]:
+    text = text or ""
     out = []
-    for m in _NUMBER.finditer(text or ""):
+    for m in _NUMBER.finditer(text):
         raw, suffix = m.group(1), (m.group(2) or "").lower()
         value = float(raw.replace(",", ""))
         is_percent = suffix in ("%", "percent")
         if not is_percent and suffix:
             value *= _MULT.get(suffix, 1)
-        out.append(FoundNumber(value, is_percent, m.group(0).strip()))
+        before, after = text[: m.start()], text[m.end() :]
+        list_size = (
+            not suffix
+            and value.is_integer()
+            and 1 <= value <= 10
+            and bool(_LIST_BEFORE.search(before) or _LIST_AFTER.match(after))
+        )
+        year = (
+            not suffix
+            and raw.isdigit()
+            and len(raw) == 4
+            and 1990 <= value <= 2100
+            and not _MONEY_BEFORE.search(before)
+        )
+        out.append(FoundNumber(value, is_percent, m.group(0).strip(), list_size or year))
     return out
 
 
@@ -68,7 +90,7 @@ class AllowedNumbers:
     def permits(self, n: FoundNumber) -> bool:
         if n.is_percent:
             return any(_close(n.value, p, rel=0, abs_tol=1.01) for p in self.percents)
-        if n.value in _HARMLESS_INTS or (1990 <= n.value <= 2100 and n.value.is_integer()):
+        if n.harmless:
             return True
         # 2.5% relative tolerance absorbs rounding such as 652,300 -> '6.5L' or '652k'
         pool = self.values | self.percents
@@ -91,6 +113,13 @@ def ungrounded_numbers(text: str, allowed: AllowedNumbers) -> list[str]:
     return [n.text for n in extract_numbers(text) if not allowed.permits(n)]
 
 
+# abbreviations whose full stop does not end a sentence ("e.g. SQL", "U.S. employers")
+_ABBREVIATIONS = re.compile(
+    r"\b(e\.g|i\.e|etc|vs|approx|incl|est|no|inc|ltd|co|U\.S|U\.K|U\.A\.E)\.", re.IGNORECASE
+)
+
+
 def sentence_count(text: str) -> int:
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", (text or "").strip())
+    protected = _ABBREVIATIONS.sub(lambda m: m.group(0).replace(".", "\u2024"), text or "")
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", protected.strip())
     return len([p for p in parts if p.strip()])

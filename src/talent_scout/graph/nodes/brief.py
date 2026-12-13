@@ -50,7 +50,7 @@ def _payload(state: ScoutState) -> dict:
     outlook = state["outlook"]
     return {
         "role": state["resolved"].role,
-        "location": state["resolved"].location_label,
+        "location": state["plan"].location_label,
         "outlook": {"label": outlook.label.value, "signals": outlook.signals},
         "insights": [
             {
@@ -96,6 +96,9 @@ def _allowed_numbers(state: ScoutState):
         d.analysed_postings,
         stats.extraction_coverage,
         d.postings_per_week,
+        d.adzuna_reported_total,
+        d.estimated_relevant_total,
+        d.estimated_per_week,
         d.median_age_days,
         s.disclosed_postings,
         s.analysed_postings,
@@ -106,7 +109,9 @@ def _allowed_numbers(state: ScoutState):
         *[e.postings for e in d.top_employers],
     ]
     shares = [s.disclosure_share, d.top5_employer_share, *[sk.share for sk in stats.skills]]
-    facts = [v for i in state["insights"] for v in i.facts.values()] + outlook.signals
+    # the caveats are shown to the model too (see _payload), so their figures may be quoted
+    caveats = state.get("warnings", [])[-5:]
+    facts = [v for i in state["insights"] for v in i.facts.values()] + outlook.signals + caveats
     return allowed_from(
         [n for n in numbers if n is not None], [x for x in shares if x is not None], facts
     )
@@ -129,12 +134,13 @@ def validate_brief(state: ScoutState) -> dict:
         errors.append("outlook_reason must be a single line")
     if n.suggested_title not in titles:
         errors.append(f"suggested_title must be exactly one of {titles}")
-    bad_skills = [s for s in n.lead_skills if s not in skills]
-    if bad_skills:
-        errors.append(f"lead_skills {bad_skills} are not in skill_candidates {skills}")
-    need = min(3, len(skills))
-    if len(set(n.lead_skills) & set(skills)) < need:
-        errors.append(f"choose at least {need} lead_skills from skill_candidates")
+    if skills:  # with no skill data there is nothing to choose; finalize keeps only real skills
+        bad_skills = [s for s in n.lead_skills if s not in skills]
+        if bad_skills:
+            errors.append(f"lead_skills {bad_skills} are not in skill_candidates {skills}")
+        need = min(3, len(skills))
+        if len(set(n.lead_skills) & set(skills)) < need:
+            errors.append(f"choose at least {need} lead_skills from skill_candidates")
     allowed = _allowed_numbers(state)
     texts = [("summary", n.summary), ("outlook_reason", n.outlook_reason)] + [
         (f"insight {x.insight_id}", x.text) for x in n.insights
@@ -170,7 +176,7 @@ def template_brief(state: ScoutState) -> dict:
         insights=[InsightText(insight_id=i.id, text=i.default_text) for i in state["insights"]],
         outlook_reason=f"{outlook.label.value}: " + "; ".join(outlook.signals[:3]),
         suggested_title=titles[0],
-        lead_skills=skills[:5] or [state["resolved"].role],
+        lead_skills=skills[:5],
     )
     return {
         "narrative": narrative,
@@ -221,7 +227,7 @@ def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     top_title = next((t for t in stats.top_titles if t.title == n.suggested_title), None)
     brief = MarketBrief(
         role=resolved.role,
-        location=resolved.location_label,
+        location=state["plan"].location_label,
         summary=n.summary,
         insights=[
             BriefInsight(

@@ -22,15 +22,19 @@ def assess_outlook(
     points = 0
     signals: list[str] = []
 
-    weekly = d.postings_per_week or 0.0
+    # Prefer the market-wide estimate: the sample rate is capped by the fetch target.
+    if d.estimated_per_week is not None:
+        weekly, basis = d.estimated_per_week, "estimated market-wide"
+    else:
+        weekly, basis = d.postings_per_week or 0.0, "all found"
     if weekly >= T.OUTLOOK_HIGH_WEEKLY:
         points += 2
-        signals.append(f"high posting volume (~{weekly:.0f} relevant postings/week): +2")
+        signals.append(f"high posting volume (~{weekly:.0f} relevant postings/week, {basis}): +2")
     elif weekly >= T.OUTLOOK_MED_WEEKLY:
         points += 1
-        signals.append(f"moderate posting volume (~{weekly:.0f}/week): +1")
+        signals.append(f"moderate posting volume (~{weekly:.0f}/week, {basis}): +1")
     else:
-        signals.append(f"low posting volume (~{weekly:.1f}/week): +0")
+        signals.append(f"low posting volume (~{weekly:.1f}/week, {basis}): +0")
 
     top5 = d.top5_employer_share
     if (
@@ -40,7 +44,8 @@ def assess_outlook(
     ):
         points += 1
         signals.append(
-            f"many employers competing ({d.unique_employers} employers, top 5 hold {top5:.0%}): +1"
+            f"many employers competing ({d.unique_employers} employers in the sample, top 5 "
+            f"hold {top5:.0%}): +1"
         )
 
     dated = d.relevant_postings - d.undated

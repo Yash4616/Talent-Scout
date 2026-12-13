@@ -36,7 +36,15 @@ class DemandStats(BaseModel):
     top_employers: list[EmployerCount]
     top5_postings: int
     top5_employer_share: float | None
-    postings_per_week: float | None
+    postings_per_week: float | None = Field(
+        description="Relevant postings in the SAMPLE per week; capped by how many were fetched"
+    )
+    estimated_relevant_total: int | None = Field(
+        default=None,
+        description="Adzuna's reported total for the final search, scaled by the share of "
+        "fetched postings that were relevant: an estimate of the whole market, not a count",
+    )
+    estimated_per_week: float | None = None
 
 
 class SalaryObservation(BaseModel):

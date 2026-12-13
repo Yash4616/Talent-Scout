@@ -203,7 +203,17 @@ def compute_stats(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
                 f"{resolved.local_currency}."
             )
     report_ccy = resolved.report_currency if fx else resolved.local_currency
-    reported = [a.total_available for a in state.get("fetch_log", []) if a.total_available]
+    # Adzuna's totals only describe the market for searches matching the FINAL scope; earlier
+    # (narrower) rounds would understate it. Variants overlap, so take the largest, not the sum.
+    reported = [
+        a.total_available
+        for a in state.get("fetch_log", [])
+        if a.total_available
+        and not a.error
+        and a.where == plan.where
+        and a.max_days_old == plan.max_days_old
+        and a.distance_km == plan.distance_km
+    ]
     stats = compute_market_stats(
         relevant=relevant,
         analysed_ids=state.get("analysis_ids") or [],
@@ -234,7 +244,7 @@ def build_insights(state: ScoutState) -> dict:
         state.get("broaden_count", 0),
     )
     insights = build_insight_list(
-        stats, resolved.role, resolved.location_label, conf, state.get("relevant_ids", [])
+        stats, resolved.role, state["plan"].location_label, conf, state.get("relevant_ids", [])
     )
     outlook = assess_outlook(stats, resolved.seniority, state.get("broaden_count", 0), conf[0])
     return {"insights": insights, "outlook": outlook}

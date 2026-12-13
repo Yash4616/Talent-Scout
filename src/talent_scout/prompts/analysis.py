@@ -51,9 +51,10 @@ Hard rules (a validator checks them and rejects the draft otherwise):
 1. Use ONLY numbers that appear in the facts or signals given, copied exactly as written
    (same rounding, same currency format). Never compute, total, average or estimate anything.
 2. insights: exactly one entry per given insight, same insight_id, one sentence each.
-3. Match the confidence: High = state plainly. Medium = a light hedge that fits the sentence
-   ("in this sample", "around", "so far"); vary it, never the same phrase on every line.
-   Low = say it is directional only.
+3. Each insight's confidence is printed beside it, so High and Medium findings are stated
+   plainly, with no hedge words. Low findings end with a short clause saying they rest on few
+   postings (e.g. ", based on few postings"). Never start a sentence with a hedge word or
+   with the confidence label itself ("High:", "Low:").
 4. summary: 2-3 sentences covering demand, pay (or the lack of disclosed pay) and the skills to
    lead with. No bullet points.
 5. outlook_reason: one line that explains the GIVEN outlook label using the given signals.

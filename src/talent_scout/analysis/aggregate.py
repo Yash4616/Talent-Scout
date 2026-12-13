@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from talent_scout.analysis import salary as salary_mod
-from talent_scout.analysis.dedupe import normalize_company, normalize_title
+from talent_scout.analysis.dedupe import core_title, normalize_company, normalize_title
 from talent_scout.analysis.skills import count_skills
 from talent_scout.config import Thresholds as T
 from talent_scout.schemas.analysis import PostingExtraction
@@ -113,6 +113,7 @@ def compute_market_stats(
     work.unknown += len(analysed) - len(extracted)
 
     titles = _grouped_display([p.title for p in relevant], normalize_title)
+    cores = _grouped_display([core_title(p.title) for p in relevant], normalize_title)
     return MarketStats(
         demand=demand_stats(relevant, len(analysed), raw_count, reported_total, window_days, now),
         salary=salary,
@@ -126,5 +127,6 @@ def compute_market_stats(
         ),
         work_mode=work,
         top_titles=[TitleStat(title=t, postings=n) for t, n in titles[:5]],
+        core_titles=[TitleStat(title=t, postings=n) for t, n in cores[:5]],
         extraction_coverage=len(extracted),
     )

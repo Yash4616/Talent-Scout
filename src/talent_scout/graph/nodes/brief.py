@@ -44,10 +44,21 @@ from talent_scout.schemas.common import Confidence
 
 MIN_SALARIES_FOR_BAND = 5
 
+# The confidence is its own column; a model that repeats it ("High: 31% of postings...") would
+# print it twice.
+_CONFIDENCE_LABEL = re.compile(
+    r"^\s*[*_]*(high|medium|low)(\s+confidence)?[*_]*\s*[:\-\u2013\u2014]\s*", re.IGNORECASE
+)
+
+
+def strip_confidence_label(text: str) -> str:
+    out = _CONFIDENCE_LABEL.sub("", text, count=1)
+    return out[:1].upper() + out[1:] if out else text
+
 
 def _candidates(state: ScoutState) -> tuple[list[str], list[str]]:
     stats = state["stats"]
-    titles = [t.title for t in stats.top_titles] or [state["resolved"].role]
+    titles = [t.title for t in (stats.core_titles or stats.top_titles)] or [state["resolved"].role]
     skills = [s.skill for s in stats.skills]
     return titles, skills
 
@@ -273,13 +284,15 @@ def _salary_band(state: ScoutState) -> tuple[SalaryBand | None, str]:
 def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     n: BriefNarrative = state["narrative"]
     resolved, stats, outlook = state["resolved"], state["stats"], state["outlook"]
-    texts = {x.insight_id: x.text for x in n.insights}
+    texts = {x.insight_id: strip_confidence_label(x.text) for x in n.insights}
     generation = state.get("brief_generation") or (
         "llm" if state.get("brief_attempts", 1) <= 1 else "llm_after_retry"
     )
     band, band_note = _salary_band(state)
     skill_stats = {s.skill: s for s in stats.skills}
-    top_title = next((t for t in stats.top_titles if t.title == n.suggested_title), None)
+    top_title = next(
+        (t for t in (stats.core_titles or stats.top_titles) if t.title == n.suggested_title), None
+    )
     brief = MarketBrief(
         role=resolved.role,
         location=state["plan"].location_label,
@@ -300,8 +313,8 @@ def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         recommendations=Recommendations(
             suggested_title=n.suggested_title,
             title_basis=(
-                f"Most common title wording: {top_title.postings} of "
-                f"{stats.demand.relevant_postings} relevant postings"
+                f"Most common job title, ignoring level words and team names: "
+                f"{top_title.postings} of {stats.demand.relevant_postings} relevant postings"
                 if top_title
                 else "Requested role title (no posting data)"
             ),

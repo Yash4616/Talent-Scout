@@ -84,7 +84,7 @@ class Thresholds:
     # --- batching / token budget (Groq free tier is ~8K tokens/min) ---
     BATCH_TOKEN_BUDGET = 1_600  # estimated input tokens per analysis batch
     DESCRIPTION_CHAR_LIMIT = 1_500
-    TITLE_BATCH_SIZE = 60
+    TITLE_BATCH_SIZE = 30
     MAX_ANALYSED_POSTINGS = 400  # hard ceiling; anything above is recorded, not silently dropped
     MAX_PAGES_PER_TOOL_CALL = 4  # 50 results per page
 

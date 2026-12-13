@@ -19,8 +19,12 @@ the title). Choose the titles employers in THIS country really use for THIS job.
 - Never a phrase that only adds words to another variant ("data reporting analyst" when "data
   analyst" is listed): the shorter phrase already finds those titles.
 - Never adjacent but different roles: for "data analyst" NOT "data scientist", "data engineer",
-  "data entry", "business analyst". The brief must describe one role, not a family.
-- If a seniority was requested, put it in the first variant ("senior data analyst").
+  "data entry", "business analyst"; for "software engineer" NOT "application engineer" (often
+  a customer-facing technical sales role) or "test engineer". The brief must describe one
+  role, not a family.
+- If a seniority was requested, put it in the first variant ("senior data analyst"). If none
+  was requested ("Seniority requested: None"), use no level word at all ("mid", "junior",
+  "senior").
 - No locations, employer names, abbreviations nobody searches for, or boolean operators.
 exclude_terms (0-5): title words that would mark a different occupation that shares words
   with the role ("civil", "mechanical" for a software engineer). Empty if not needed.

@@ -4,8 +4,9 @@ Order matters, cheapest first:
 1. cross-post duplicates (code)
 2. location check against Adzuna's area hierarchy (code)
 3. excluded title words from the plan (code)
-4. titles that plainly contain a searched variant: accepted (code), unless they carry a word
-   that often marks a different job (intern, manager, trainer, course...)
+4. titles that contain the requested role itself (or a planned variant of it, such as
+   "senior data analyst"): accepted (code), unless they carry a word that often marks a
+   different job (intern, manager, trainer, course...)
 5. everything else: one LLM judgement per DISTINCT title, not per posting, in batches
 """
 
@@ -108,9 +109,14 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             kept = [p for p in kept if verdicts[p.id] is not False]
 
     # Titles
-    accept_variants = list(plan.title_variants)
+    # Only titles that contain the requested role itself are accepted without a check. Other
+    # planned variants ("reporting analyst", "application engineer") find postings, but those
+    # titles are judged by the LLM: an alternate title can also name a different job.
+    accept_variants = [
+        v for v in plan.title_variants if matches_any_variant(v, [resolved.role])
+    ] or [resolved.role]
     if resolved.seniority:  # with a seniority requested, only the seniority variant auto-accepts
-        accept_variants = [v for v in plan.title_variants if resolved.seniority.value in v.lower()]
+        accept_variants = [v for v in accept_variants if resolved.seniority.value in v.lower()]
     relevant, undecided = [], defaultdict(list)
     for p in kept:
         term = has_excluded_term(p.title, plan.exclude_terms)
@@ -127,22 +133,32 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
 
     titles = list(undecided)
     seniority = resolved.seniority.value if resolved.seniority else None
+
+    def judge(display: list[str]) -> dict:
+        res = runtime.context.llm.structured(
+            TitleRelevanceBatch,
+            relevance_messages(resolved.role, seniority, display),
+            role="extraction",
+        )
+        models.append(res.model)
+        return _align(res.value.judgements, display)
+
     for start in range(0, len(titles), T.TITLE_BATCH_SIZE):
         chunk = titles[start : start + T.TITLE_BATCH_SIZE]
         display = [undecided[t][0].title for t in chunk]
+        verdict: dict = {}
         try:
-            res = runtime.context.llm.structured(
-                TitleRelevanceBatch,
-                relevance_messages(resolved.role, seniority, display),
-                role="extraction",
-            )
-            models.append(res.model)
-            verdict = _align(res.value.judgements, display)
+            verdict = judge(display)
+            # Models sometimes stop early on a long list (a live run returned 10 verdicts for
+            # 60 titles). Ask once more for just the titles that were skipped.
+            skipped = [i for i in range(len(chunk)) if i not in verdict]
+            if skipped:
+                again = judge([display[i] for i in skipped])
+                verdict.update({skipped[j]: v for j, v in again.items()})
         except StructuredOutputError as exc:
-            verdict = {}
             warnings.append(
-                f"Title relevance check failed for {len(chunk)} titles; they were "
-                f"kept unverified ({exc})."
+                f"Title relevance check failed for {len(chunk) - len(verdict)} titles; they "
+                f"were kept unverified ({exc})."
             )
         for i, key in enumerate(chunk):
             judgement = verdict.get(i)

@@ -11,6 +11,7 @@ compute_stats / build_insights -> pure code
 from __future__ import annotations
 
 import hashlib
+import time
 from typing import Any
 
 from langgraph.runtime import Runtime
@@ -26,8 +27,11 @@ from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import BatchTask, ScoutState
 from talent_scout.llm.router import StructuredOutputError
-from talent_scout.prompts import PROMPT_VERSION
-from talent_scout.prompts.analysis import extract_messages, skill_canon_messages
+from talent_scout.prompts.analysis import (
+    EXTRACT_SYSTEM,
+    extract_messages,
+    skill_canon_messages,
+)
 from talent_scout.schemas.analysis import BatchExtraction, PostingExtraction, SkillCanonicalMap
 from talent_scout.schemas.common import WorkMode
 from talent_scout.schemas.posting import Posting
@@ -38,9 +42,17 @@ CACHE_NS = "extraction"
 MAX_POSTINGS_PER_BATCH = 8  # also bounds output tokens per call
 
 
+# Cached extractions stay valid until the extraction prompt, its schema or the text limit
+# changes. Keyed on those, not on the global prompt version, so rewording the brief prompt does
+# not throw away hundreds of paid-for extractions.
+EXTRACTION_VERSION = hashlib.sha256(
+    f"{EXTRACT_SYSTEM}\n{BatchExtraction.model_json_schema()}\n{T.DESCRIPTION_CHAR_LIMIT}".encode()
+).hexdigest()[:12]
+
+
 def _cache_key(p: Posting) -> str:
     digest = hashlib.sha256(f"{p.title}\n{p.description}".encode()).hexdigest()[:16]
-    return f"{PROMPT_VERSION}:{p.id}:{digest}"
+    return f"{EXTRACTION_VERSION}:{p.id}:{digest}"
 
 
 def _estimate_tokens(p: Posting) -> int:
@@ -146,21 +158,38 @@ def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction
     return item.model_copy(update=update), drops
 
 
+OUTAGE_PAUSE_S = 8.0  # one pause before retrying a batch that failed only on the network
+
+
 def _extract(
-    postings: list[Posting], llm, depth: int = 0
+    postings: list[Posting],
+    llm,
+    depth: int = 0,
+    pause_s: float = OUTAGE_PAUSE_S,
+    retried: bool = False,
 ) -> tuple[list[PostingExtraction], list[str], list[str]]:
-    """Returns (extractions, models, failures). On failure, a batch is split in half once
-    (oversized outputs are the usual cause) before being reported as failed."""
+    """Returns (extractions, models, failures).
+
+    A batch that failed only because no provider could be reached is retried once after a
+    short pause (a live run lost 17 postings to a brief network outage). A batch that failed
+    on its content is split in half once (oversized outputs are the usual cause) before being
+    reported as failed.
+    """
     try:
         res = llm.structured(
             BatchExtraction, extract_messages(postings, T.DESCRIPTION_CHAR_LIMIT), role="extraction"
         )
         return res.value.items, [res.model], []
     except StructuredOutputError as exc:
+        if not retried and getattr(exc, "transient", False):
+            time.sleep(pause_s)
+            return _extract(postings, llm, depth, pause_s, retried=True)
         if depth == 0 and len(postings) >= 4:
             mid = len(postings) // 2
-            a = _extract(postings[:mid], llm, 1)
-            b = _extract(postings[mid:], llm, 1)
+            a = _extract(postings[:mid], llm, 1, pause_s, retried=True)
+            b = _extract(postings[mid:], llm, 1, pause_s, retried=True)
+            if not a[0] and not b[0]:  # both halves failed: one line, not two
+                return [], [], [f"{len(postings)} postings not analysed: {a[2][0][:160]}"]
             return a[0] + b[0], a[1] + b[1], a[2] + b[2]
         return [], [], [f"{len(postings)} postings not analysed: {str(exc)[:160]}"]
 

@@ -29,14 +29,28 @@ from pydantic import BaseModel
 from talent_scout.config import Settings
 from talent_scout.infra.cache import NullCache, SqliteKV
 from talent_scout.infra.ratelimit import TokenWindowLimiter
-from talent_scout.prompts import PROMPT_VERSION
 
 log = logging.getLogger(__name__)
 S = TypeVar("S", bound=BaseModel)
 
 
 class StructuredOutputError(RuntimeError):
-    """Every provider failed to return valid output for a schema."""
+    """Every provider failed to return valid output for a schema.
+
+    `transient` is True when every provider failed on the connection itself (a network outage),
+    not on the content: waiting and trying again is then worth it.
+    """
+
+    def __init__(self, message: str, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
+
+
+def _is_transport_error(exc: Exception) -> bool:
+    name = type(exc).__name__
+    return isinstance(exc, (ConnectionError, TimeoutError)) or name.endswith(
+        ("ConnectionError", "TimeoutError", "Timeout", "TransportError", "ConnectError")
+    )
 
 
 class LLMUnavailableError(RuntimeError):
@@ -127,9 +141,10 @@ CACHE_NS = "llm-structured"
 
 
 def _cache_key(schema: type[BaseModel], messages: list[BaseMessage], chain: list[str]) -> str:
+    # The messages carry the full prompt text, so any prompt change is a new key on its own; a
+    # global version here would also discard answers whose prompts did not change.
     payload = json.dumps(
         [
-            PROMPT_VERSION,
             schema.__name__,
             schema.model_json_schema(),
             chain,
@@ -186,6 +201,7 @@ class LLMRouter:
     ) -> Structured:
         attempts = 0
         errors: list[str] = []
+        transport_only = True
         live = [p for p in providers if p.breaker.available()] or providers
         for pos, provider in enumerate(live):
             runnable = provider.model.with_structured_output(
@@ -203,12 +219,14 @@ class LLMRouter:
                     )
                     if handle is None:
                         errors.append(f"{provider.label}: tokens-per-minute budget full")
+                        transport_only = False
                         break
                 try:
                     out = runnable.invoke(convo)
                 except Exception as exc:  # provider/transport failure -> next provider
                     provider.breaker.record(ok=False)
                     errors.append(f"{provider.label}: {type(exc).__name__}: {str(exc)[:160]}")
+                    transport_only = transport_only and _is_transport_error(exc)
                     break
                 provider.breaker.record(ok=True)
                 if provider.tpm is not None:
@@ -219,6 +237,7 @@ class LLMRouter:
                 if error is None:  # the model answered in prose instead of the schema
                     error = "no structured answer was returned; answer only in the required format"
                 errors.append(f"{provider.label}: invalid output: {str(error)[:160]}")
+                transport_only = False
                 convo = list(messages) + [
                     HumanMessage(
                         "Your previous answer did not match the required schema: "
@@ -227,7 +246,9 @@ class LLMRouter:
                 ]
         self.failures[:] = (self.failures + errors)[-50:]  # shared router: keep it bounded
         log.warning("structured output failed for %s: %s", schema.__name__, errors)
-        raise StructuredOutputError("; ".join(errors[-3:]))
+        raise StructuredOutputError(
+            "; ".join(errors[-3:]), transient=bool(errors) and transport_only
+        )
 
     def with_tools(
         self, messages: list[BaseMessage], tools: list[BaseTool], role: str = "reasoning"

@@ -126,6 +126,10 @@ class MarketStats(BaseModel):
     skills: list[SkillStat]
     work_mode: WorkModeStats
     top_titles: list[TitleStat]
+    core_titles: list[TitleStat] = Field(
+        default_factory=list,
+        description="Titles grouped without level words or team/product qualifiers",
+    )
     extraction_coverage: int = Field(description="Relevant postings with a successful extraction")
 
 

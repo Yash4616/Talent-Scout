@@ -1,0 +1,289 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore, Karnataka, India",
+  "summary": "The Bangalore market for Data Analysts shows strong demand with 93 relevant postings from 65 employers in the last 30 days (about 22 per week), and 33% of postings (31 of 93) were posted in the last 7 days with a median age of 10 days. Pay is disclosed in only 6% of postings (6 of 93), with a median of INR 1,475,000 per year for those disclosures. The most requested skill is SQL, appearing in 6% of postings (6 of 93), while Python appears in 3% (3 of 93).",
+  "insights": [
+    {
+      "id": "demand_volume",
+      "dimension": "demand",
+      "text": "93 relevant Data Analyst postings in Bangalore, Karnataka, India from 65 employers in the last 30 days (about 22 per week).",
+      "confidence": "High",
+      "confidence_reason": "93 relevant postings found without broadening the search",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5964494066",
+        "5964769841",
+        "5964774530",
+        "5964782207",
+        "5965395340",
+        "5966094217",
+        "5966103129",
+        "5967512032",
+        "5967974292",
+        "5969568911"
+      ],
+      "supporting_total": 93
+    },
+    {
+      "id": "demand_recency",
+      "dimension": "demand",
+      "text": "33% of postings (31 of 93) were posted in the last 7 days; the median posting is 10 days old.",
+      "confidence": "High",
+      "confidence_reason": "31 of 93 postings; 95% CI 25%-43%",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5964494066",
+        "5964769841",
+        "5964774530",
+        "5964782207",
+        "5965395340",
+        "5966094217",
+        "5966103129",
+        "5967512032",
+        "5967974292",
+        "5969568911"
+      ],
+      "supporting_total": 93
+    },
+    {
+      "id": "top_employers",
+      "dimension": "demand",
+      "text": "Top hiring employers: Goldman Sachs (4), J&J Family of Companies (4), JPMorganChase (4). The top 5 employers account for 20% of postings that name an employer.",
+      "confidence": "High",
+      "confidence_reason": "19 of 93 postings; 95% CI 13%-30%",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5964494066",
+        "5964769841",
+        "5964774530",
+        "5964782207",
+        "5965395340",
+        "5966094217",
+        "5966103129",
+        "5967512032",
+        "5967974292",
+        "5969568911"
+      ],
+      "supporting_total": 93
+    },
+    {
+      "id": "salary_range",
+      "dimension": "compensation",
+      "text": "Disclosed pay has a median of INR 1,475,000 per year, with the middle 50% between INR 1,188,000 and INR 1,575,000 (6 postings), based on few postings.",
+      "confidence": "Low",
+      "confidence_reason": "6 disclosed salaries; median 95% CI within ±31% (few or widely spread salaries)",
+      "n_postings": 6,
+      "supporting_posting_ids": [
+        "5964494066",
+        "5967974292",
+        "5987233012",
+        "5989786317",
+        "5993596793",
+        "5997996462"
+      ],
+      "supporting_total": 6
+    },
+    {
+      "id": "pay_disclosure",
+      "dimension": "compensation",
+      "text": "6% of postings (6 of 93) disclose pay; 0 job-board salary estimates were excluded.",
+      "confidence": "High",
+      "confidence_reason": "6 of 93 postings; 95% CI 3%-13%",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5964494066",
+        "5967974292",
+        "5987233012",
+        "5989786317",
+        "5993596793",
+        "5997996462"
+      ],
+      "supporting_total": 6
+    },
+    {
+      "id": "skill_1",
+      "dimension": "skills",
+      "text": "SQL is requested in 6% of postings (6 of 93).",
+      "confidence": "Medium",
+      "confidence_reason": "6 of 93 postings; 95% CI 3%-13%",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5979867013",
+        "5983734064",
+        "5993596793",
+        "5996767200",
+        "5998119869",
+        "6000805227"
+      ],
+      "supporting_total": 6
+    },
+    {
+      "id": "skill_2",
+      "dimension": "skills",
+      "text": "Python is requested in 3% of postings (3 of 93), based on few postings.",
+      "confidence": "Low",
+      "confidence_reason": "3 of 93 postings; 95% CI 1%-9% (few mentions)",
+      "n_postings": 93,
+      "supporting_posting_ids": [
+        "5993596793",
+        "5998119869",
+        "6000805227"
+      ],
+      "supporting_total": 3
+    },
+    {
+      "id": "work_mode",
+      "dimension": "work_mode",
+      "text": "0% of postings explicitly offer remote or hybrid work (0 remote, 0 hybrid, 2 on-site, the rest unstated).",
+      "confidence": "High",
+      "confidence_reason": "0 of 93 postings; 95% CI 0%-4%",
+      "n_postings": 93,
+      "supporting_posting_ids": [],
+      "supporting_total": 0
+    }
+  ],
+  "recommendations": {
+    "suggested_title": "Data Analyst",
+    "title_basis": "Most common job title, ignoring level words and team names: 26 of 93 relevant postings",
+    "salary_band": {
+      "currency": "INR",
+      "period": "year",
+      "low": 1188000.0,
+      "median": 1475000.0,
+      "high": 1575000.0,
+      "based_on_postings": 6,
+      "confidence": "Low"
+    },
+    "salary_note": "Indicative only (Low confidence: few or widely spread salaries). P25-P75 of 6 employer-disclosed salaries, annualised, in INR. 0 job-board estimates excluded.",
+    "lead_skills": [
+      {
+        "skill": "SQL",
+        "share": 0.06451612903225806,
+        "postings": 6
+      },
+      {
+        "skill": "Python",
+        "share": 0.03225806451612903,
+        "postings": 3
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "The Competitive outlook reflects many employers competing (65 employers in the sample, top 5 hold 20% of postings) and moderate posting volume of ~22 per week.",
+    "signals": [
+      "moderate posting volume (~22/week, all found): +1",
+      "many employers competing (65 employers in the sample, top 5 hold 20%): +1"
+    ],
+    "confidence": "High",
+    "sufficient_data": true
+  },
+  "run_notes": {
+    "request_text": "Data Analyst, Bangalore",
+    "questions_asked": [],
+    "plan_review": "skipped (plan review turned off)",
+    "assumptions": [
+      "Excluded postings: duplicate (4), title judged a different role (94).",
+      "Skills and work mode are read from the first 500 characters of each posting (the most the jobs API returns), so skill shares are lower bounds.",
+      "Pay is annualised (hour x2080, day x260, week x52, month x12) and job-board salary estimates are excluded; only employer-disclosed pay is used.",
+      "Hiring outlook is based on employer demand in postings only; no candidate-supply data is available."
+    ],
+    "postings_fetched": 191,
+    "postings_relevant": 93,
+    "postings_analysed": 93,
+    "broaden_rounds": 0,
+    "enough_postings": true,
+    "fetch_attempts": [
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "data analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 2,
+        "returned": 63,
+        "total_available": 63,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "business intelligence analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 3,
+        "total_available": 3,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "MIS analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 0,
+        "total_available": 0,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "reporting analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 33,
+        "total_available": 33,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "agent",
+        "what": "business analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 2,
+        "returned": 100,
+        "total_available": 140,
+        "error": null
+      }
+    ],
+    "warnings": [],
+    "models_used": [
+      "groq/openai/gpt-oss-120b (cached)",
+      "groq/openai/gpt-oss-20b",
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (cached)"
+    ],
+    "prompt_version": "2026-12-13.10",
+    "brief_generation": "llm",
+    "data_source": "Adzuna job search API (live postings)",
+    "generated_at": "2026-12-13T11:15:48.939190Z",
+    "seconds_by_stage": {
+      "understand request": 0.0,
+      "plan search": 0.0,
+      "fetch postings": 9.1,
+      "relevance check": 9.2,
+      "analyse postings": 10.4,
+      "statistics": 0.0,
+      "write brief": 34.1
+    }
+  }
+}

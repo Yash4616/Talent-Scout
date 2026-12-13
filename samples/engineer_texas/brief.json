@@ -1,0 +1,381 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin, Texas, United States",
+  "summary": "242 relevant Software Engineer postings were analysed in Austin, Texas, United States from 118 employers over the last 30 days. Adzuna reports 453 matching postings for this search; scaled by the relevance rate seen here, that is roughly 389 relevant postings (about 91 per week), an estimate rather than a count. Disclosed pay has a median of USD 166,000 per year, with the middle 50% between USD 126,000 and USD 173,000 (58 postings).",
+  "insights": [
+    {
+      "id": "demand_volume",
+      "dimension": "demand",
+      "text": "242 relevant Software Engineer postings were analysed in Austin, Texas, United States from 118 employers over the last 30 days. Adzuna reports 453 matching postings for this search; scaled by the relevance rate seen here, that is roughly 389 relevant postings (about 91 per week), an estimate rather than a count.",
+      "confidence": "High",
+      "confidence_reason": "242 relevant postings found without broadening the search",
+      "n_postings": 242,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5964378602",
+        "5964770079",
+        "5964771397",
+        "5964988857",
+        "5966089277",
+        "5966089280",
+        "5966494258",
+        "5966693793",
+        "5966713297"
+      ],
+      "supporting_total": 242
+    },
+    {
+      "id": "demand_recency",
+      "dimension": "demand",
+      "text": "42% of postings (102 of 242) were posted in the last 7 days; the median posting is 9 days old.",
+      "confidence": "High",
+      "confidence_reason": "102 of 242 postings; 95% CI 36%-48%",
+      "n_postings": 242,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5964378602",
+        "5964770079",
+        "5964771397",
+        "5964988857",
+        "5966089277",
+        "5966089280",
+        "5966494258",
+        "5966693793",
+        "5966713297"
+      ],
+      "supporting_total": 242
+    },
+    {
+      "id": "top_employers",
+      "dimension": "demand",
+      "text": "Top hiring employers: Oracle (47), Elastic (12), Amazon (10). The top 5 employers account for 34% of postings that name an employer.",
+      "confidence": "High",
+      "confidence_reason": "82 of 242 postings; 95% CI 28%-40%",
+      "n_postings": 242,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5964378602",
+        "5964770079",
+        "5964771397",
+        "5964988857",
+        "5966089277",
+        "5966089280",
+        "5966494258",
+        "5966693793",
+        "5966713297"
+      ],
+      "supporting_total": 242
+    },
+    {
+      "id": "salary_range",
+      "dimension": "compensation",
+      "text": "Disclosed pay has a median of USD 166,000 per year, with the middle 50% between USD 126,000 and USD 173,000 (58 postings).",
+      "confidence": "High",
+      "confidence_reason": "58 disclosed salaries; median 95% CI within ±7%",
+      "n_postings": 58,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5964378602",
+        "5966494258",
+        "5966693793",
+        "5966907644",
+        "5967573444",
+        "5968756436",
+        "5969040409",
+        "5969760563",
+        "5971196493"
+      ],
+      "supporting_total": 58
+    },
+    {
+      "id": "pay_disclosure",
+      "dimension": "compensation",
+      "text": "25% of postings (60 of 242) disclose pay; 183 job-board salary estimates were excluded.",
+      "confidence": "High",
+      "confidence_reason": "60 of 242 postings; 95% CI 20%-31%",
+      "n_postings": 242,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5964378602",
+        "5966494258",
+        "5966693793",
+        "5966907644",
+        "5967573444",
+        "5968756436",
+        "5969040409",
+        "5969760563",
+        "5971196493"
+      ],
+      "supporting_total": 58
+    },
+    {
+      "id": "skill_1",
+      "dimension": "skills",
+      "text": "Java is requested in 4% of postings (9 of 237).",
+      "confidence": "Medium",
+      "confidence_reason": "9 of 237 postings; 95% CI 2%-7%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5970074488",
+        "5975247517",
+        "5988264055",
+        "5989972318",
+        "5991300544",
+        "5991317895",
+        "5996234281",
+        "5998545109",
+        "5999928661"
+      ],
+      "supporting_total": 9
+    },
+    {
+      "id": "skill_2",
+      "dimension": "skills",
+      "text": "C++ is requested in 3% of postings (8 of 237).",
+      "confidence": "Medium",
+      "confidence_reason": "8 of 237 postings; 95% CI 2%-7%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5966768284",
+        "5977319550",
+        "5988076392",
+        "5989975507",
+        "5989978241",
+        "5993735106",
+        "5994422570",
+        "5998967840"
+      ],
+      "supporting_total": 8
+    },
+    {
+      "id": "skill_3",
+      "dimension": "skills",
+      "text": "Python is requested in 3% of postings (7 of 237).",
+      "confidence": "Medium",
+      "confidence_reason": "7 of 237 postings; 95% CI 1%-6%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5970617214",
+        "5977319550",
+        "5989975507",
+        "5989978241",
+        "5992379691",
+        "5993735106",
+        "5999928661"
+      ],
+      "supporting_total": 7
+    },
+    {
+      "id": "skill_4",
+      "dimension": "skills",
+      "text": "AI is requested in 3% of postings (6 of 237).",
+      "confidence": "Medium",
+      "confidence_reason": "6 of 237 postings; 95% CI 1%-5%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5969227898",
+        "5970066571",
+        "5972747551",
+        "5984912786",
+        "5991432036",
+        "5992220861"
+      ],
+      "supporting_total": 6
+    },
+    {
+      "id": "skill_5",
+      "dimension": "skills",
+      "text": "Linux is requested in 3% of postings (6 of 237).",
+      "confidence": "Medium",
+      "confidence_reason": "6 of 237 postings; 95% CI 1%-5%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5969231065",
+        "5970617214",
+        "5981466620",
+        "5989978241",
+        "5993735106",
+        "5994422570"
+      ],
+      "supporting_total": 6
+    },
+    {
+      "id": "work_mode",
+      "dimension": "work_mode",
+      "text": "10% of postings explicitly offer remote or hybrid work (12 remote, 12 hybrid, 12 on-site, the rest unstated).",
+      "confidence": "High",
+      "confidence_reason": "24 of 237 postings; 95% CI 7%-15%",
+      "n_postings": 237,
+      "supporting_posting_ids": [
+        "5964287802",
+        "5966907644",
+        "5967573444",
+        "5969040409",
+        "5969227898",
+        "5971855095",
+        "5973842064",
+        "5977319550",
+        "5978996928",
+        "5981197101"
+      ],
+      "supporting_total": 24
+    }
+  ],
+  "recommendations": {
+    "suggested_title": "Software Engineer",
+    "title_basis": "Most common job title, ignoring level words and team names: 75 of 242 relevant postings",
+    "salary_band": {
+      "currency": "USD",
+      "period": "year",
+      "low": 126000.0,
+      "median": 166000.0,
+      "high": 173000.0,
+      "based_on_postings": 58,
+      "confidence": "High"
+    },
+    "salary_note": "P25-P75 of 58 employer-disclosed salaries, annualised, in USD. 183 job-board estimates excluded.",
+    "lead_skills": [
+      {
+        "skill": "Java",
+        "share": 0.0379746835443038,
+        "postings": 9
+      },
+      {
+        "skill": "C++",
+        "share": 0.03375527426160337,
+        "postings": 8
+      },
+      {
+        "skill": "Python",
+        "share": 0.029535864978902954,
+        "postings": 7
+      },
+      {
+        "skill": "AI",
+        "share": 0.02531645569620253,
+        "postings": 6
+      },
+      {
+        "skill": "Linux",
+        "share": 0.02531645569620253,
+        "postings": 6
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Hard to fill",
+    "reason": "Hard to fill: high posting volume (~91 relevant postings/week, estimated market-wide): +2; many employers competing (118 employers in the sample, top 5 hold 34%): +1; 42% of postings are from the last 7 days: +1",
+    "signals": [
+      "high posting volume (~91 relevant postings/week, estimated market-wide): +2",
+      "many employers competing (118 employers in the sample, top 5 hold 34%): +1",
+      "42% of postings are from the last 7 days: +1"
+    ],
+    "confidence": "High",
+    "sufficient_data": true
+  },
+  "run_notes": {
+    "request_text": "Engineer, Texas",
+    "questions_asked": [
+      {
+        "round": 1,
+        "question_id": "r1_q1",
+        "question": "Which engineering discipline?",
+        "answer": "Software engineer",
+        "assumed": false
+      },
+      {
+        "round": 1,
+        "question_id": "r1_q2",
+        "question": "Which city or metro area in Texas?",
+        "answer": "Austin",
+        "assumed": false
+      }
+    ],
+    "plan_review": "skipped (plan review turned off)",
+    "assumptions": [
+      "Ignored seniority 'mid': the request and answers do not state one, so all levels are included.",
+      "Excluded postings: duplicate (15), title judged a different role (25).",
+      "Skills and work mode are read from the first 500 characters of each posting (the most the jobs API returns), so skill shares are lower bounds.",
+      "Pay is annualised (hour x2080, day x260, week x52, month x12) and job-board salary estimates are excluded; only employer-disclosed pay is used.",
+      "Hiring outlook is based on employer demand in postings only; no candidate-supply data is available."
+    ],
+    "postings_fetched": 282,
+    "postings_relevant": 242,
+    "postings_analysed": 237,
+    "broaden_rounds": 0,
+    "enough_postings": true,
+    "fetch_attempts": [
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "Software Engineer",
+        "where": "Austin",
+        "country_code": "us",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 4,
+        "returned": 200,
+        "total_available": 453,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "Software Developer",
+        "where": "Austin",
+        "country_code": "us",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 2,
+        "returned": 79,
+        "total_available": 79,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "plan",
+        "what": "Programmer",
+        "where": "Austin",
+        "country_code": "us",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 5,
+        "total_available": 5,
+        "error": null
+      }
+    ],
+    "warnings": [
+      "Skill-name merging LLM failed for 150 names; counted them as written (nvidia/nvidia/nemotron-3.5-lightning-30b-a3b: invalid output: 1 validation error for SkillCanonicalMap\nmappings\n  Input should be a valid list [type=list_type, input_value='[{\"raw\": \"mobile develop...\"contextualized risk\"}; groq/openai/gpt-oss-120b: BadRequestError: Error code: 400 - {'error': {'message': 'Failed to parse tool call arguments as JSON', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_gener; openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: OpenAIRateLimitError: Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?ut).",
+      "The brief text uses the deterministic template because the LLM draft failed validation: brief LLM unavailable: groq/openai/gpt-oss-120b: RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01knsgvw0qf65vxgdm07g2qsbs` service tier `on_de; nvidia/nvidia/nemotron-3.5-lightning-30b-a3b: OpenAITimeoutError: Request",
+      "batch 13: 1 postings missing from the model's output",
+      "batch 18: 1 postings missing from the model's output",
+      "batch 19: 1 postings missing from the model's output",
+      "batch 24: 1 postings missing from the model's output",
+      "batch 25: 1 postings missing from the model's output",
+      "24 extracted facts were discarded because their quoted evidence did not appear in the posting text."
+    ],
+    "models_used": [
+      "groq/openai/gpt-oss-120b",
+      "groq/openai/gpt-oss-20b",
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+      "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+    ],
+    "prompt_version": "2026-12-13.9",
+    "brief_generation": "template",
+    "data_source": "Adzuna job search API (live postings)",
+    "generated_at": "2026-12-13T11:13:50.416340Z",
+    "seconds_by_stage": {
+      "understand request": 147.1,
+      "plan search": 5.4,
+      "fetch postings": 10.6,
+      "relevance check": 23.6,
+      "analyse postings": 369.4,
+      "statistics": 0.0,
+      "write brief": 127.2
+    }
+  }
+}

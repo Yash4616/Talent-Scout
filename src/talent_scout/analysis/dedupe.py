@@ -18,6 +18,41 @@ _COMPANY_NOISE = re.compile(
 _TITLE_NOISE = re.compile(r"[\(\[].*?[\)\]]")
 
 
+# Level and grade words: "Senior Software Engineer II" and "Software Engineer" are one job title
+# for the purpose of recommending what to call the role. "staff", "lead" and "principal" are
+# left out: they are part of real titles ("Staff Nurse", "Lead Generation Executive").
+LEVEL_WORDS = {
+    "senior",
+    "sr",
+    "junior",
+    "jr",
+    "mid",
+    "level",
+    "entry",
+    "associate",
+    "i",
+    "ii",
+    "iii",
+    "iv",
+    "v",
+    "1",
+    "2",
+    "3",
+    "4",
+}
+# Everything after one of these is usually a team, product, location or contract note:
+# "Software Engineer, NetSuite SuiteBilling", "Data Analyst - Payments", "Analyst | Remote".
+_QUALIFIER_START = re.compile(r"\s+[-\u2013\u2014|]\s+|[,(\[|:]")
+
+
+def core_title(title: str) -> str:
+    """The job title without its level words or trailing qualifiers, in its original casing."""
+    head = _QUALIFIER_START.split(title, maxsplit=1)[0]
+    words = [w for w in re.split(r"\s+", head.strip()) if w]
+    kept = [w for w in words if re.sub(r"[^\w]", "", w).lower() not in LEVEL_WORDS]
+    return " ".join(kept).strip(" -./")
+
+
 def normalize_company(name: str | None) -> str:
     key = _COMPANY_NOISE.sub(" ", normalize(name or ""))
     return " ".join(re.sub(r"[^\w\s&]", " ", key).split())

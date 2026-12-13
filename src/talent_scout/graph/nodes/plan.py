@@ -33,6 +33,7 @@ SENIORITY_WORDS = {
     "graduate",
     "sr",
     "jr",
+    "mid",
 }
 CLEAR_MESSAGES = [RemoveMessage(id=REMOVE_ALL_MESSAGES)]
 
@@ -113,6 +114,8 @@ REGION_QUALIFIED_COUNTRIES = {"us", "ca", "au"}
 
 def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> SearchPlan:
     variants = list(draft.title_variants) if draft else []
+    if not resolved.seniority:  # no level asked for: a level word would only narrow the search
+        variants = list(dict.fromkeys(_strip_level_words(v) for v in variants))
     role_variant = resolved.role.lower()
     if resolved.seniority and resolved.seniority.value not in role_variant:
         role_variant = f"{resolved.seniority.value} {role_variant}"
@@ -222,8 +225,14 @@ def review_plan(state: ScoutState) -> dict:
 
 
 # ---- broaden ladder ----------------------------------------------------------------------------
-def _strip_seniority(variant: str) -> str:
-    kept = [w for w in variant.split() if w.lower() not in SENIORITY_WORDS]
+# Words that are only ever a level. "staff", "lead" and "head" are left alone here: they are part
+# of real job titles ("staff nurse", "head chef").
+LEVEL_ONLY_WORDS = {"junior", "jr", "senior", "sr", "mid", "entry", "level"}
+
+
+def _strip_level_words(variant: str, also: frozenset[str] = frozenset()) -> str:
+    drop = LEVEL_ONLY_WORDS | also
+    kept = [w for w in variant.split() if w.lower().strip(".-") not in drop]
     return " ".join(kept) or variant
 
 
@@ -270,7 +279,8 @@ def broaden_search(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             new.distance_km = min(new.distance_km * 2, 100)
             changes.append(f"search radius widened to {new.distance_km} km")
     else:
-        stripped = list(dict.fromkeys(_strip_seniority(v) for v in new.title_variants))
+        asked = frozenset({resolved.seniority.value}) if resolved.seniority else frozenset()
+        stripped = list(dict.fromkeys(_strip_level_words(v, asked) for v in new.title_variants))
         if stripped != new.title_variants:
             new.title_variants = stripped[:8]
             changes.append("seniority removed from search titles")

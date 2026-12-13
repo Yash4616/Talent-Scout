@@ -137,8 +137,51 @@ def allowed_from(
     return AllowedNumbers(values, percents)
 
 
+# Shares written as words. A live brief said "roughly a quarter" for a computed 32%: digits were
+# checked, words were not. A phrase passes if some computed share is within FRACTION_TOLERANCE
+# percentage points of it.
+FRACTION_TOLERANCE = 5.0
+_FRACTION_WORDS = {
+    "half": 50.0,
+    "third": 100 / 3,
+    "quarter": 25.0,
+    "fifth": 20.0,
+    "tenth": 10.0,
+}
+_COUNT_WORDS = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4}
+_IN_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "ten": 10}
+_FRACTION = re.compile(
+    r"\b(a|one|two|three|four)[\s-]+(half|thirds?|quarters?|fifths?|tenths?)\b"
+    r"(?![\s-]*(?:day|hour|time|party|parties|year|month|week|of\s+the\s+(?:year|month))\b)"
+    r"|\bhalf\s+(?:of\s+)?(?:the\s+|all\s+)?(?:postings|listings|jobs|roles|ads|employers)\b"
+    r"|\bone\s+in\s+(two|three|four|five|ten)\b",
+    re.IGNORECASE,
+)
+
+
+def verbal_shares(text: str) -> list[tuple[str, float]]:
+    """Every share written in words, with the percentage it means."""
+    out = []
+    for m in _FRACTION.finditer(text):
+        count, unit, one_in = m.group(1), m.group(2), m.group(3)
+        if one_in:
+            pct = 100 / _IN_WORDS[one_in.lower()]
+        elif unit:
+            pct = _COUNT_WORDS[count.lower()] * _FRACTION_WORDS[unit.lower().rstrip("s")]
+        else:
+            pct = 50.0
+        out.append((m.group(0), pct))
+    return out
+
+
 def ungrounded_numbers(text: str, allowed: AllowedNumbers) -> list[str]:
-    return [n.text for n in extract_numbers(text) if not allowed.permits(n)]
+    bad = [n.text for n in extract_numbers(text) if not allowed.permits(n)]
+    bad += [
+        phrase
+        for phrase, pct in verbal_shares(text)
+        if not any(abs(pct - p) <= FRACTION_TOLERANCE for p in allowed.percents)
+    ]
+    return bad
 
 
 _CURRENCY_CODE = re.compile(r"\b([A-Z]{3})\s?\d")

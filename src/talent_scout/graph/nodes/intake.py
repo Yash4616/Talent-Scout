@@ -9,11 +9,13 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
 from talent_scout.analysis import geo
+from talent_scout.analysis.text import tokens
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import ScoutState
 from talent_scout.llm.router import StructuredOutputError
 from talent_scout.prompts.request import clarity_messages, incorporate_messages, intake_messages
+from talent_scout.schemas.common import Seniority, WorkMode
 from talent_scout.schemas.request import (
     Ambiguity,
     ClarifyingQuestion,
@@ -28,6 +30,45 @@ PREFS_NAMESPACE = "users"
 PREFS_KEY = "prefs"
 # The clarify prompt is told not to ask about these; code enforces it.
 NEVER_ASK = {"seniority", "currency"}
+
+
+# Words that show the user actually stated a seniority or work mode. The LLM is told to set
+# these fields "only if stated", but in a live run it turned "Software engineer" into
+# seniority "mid", which then dropped every Senior posting. Code has the last word.
+SENIORITY_EVIDENCE: dict[Seniority, set[str]] = {
+    Seniority.INTERN: {"intern", "internship", "trainee", "apprentice", "apprenticeship"},
+    Seniority.JUNIOR: {"junior", "jr", "entry", "graduate", "grad", "fresher", "beginner"},
+    Seniority.MID: {"mid", "midlevel", "intermediate"},
+    Seniority.SENIOR: {"senior", "sr", "experienced"},
+    Seniority.LEAD: {"lead", "principal", "staff"},
+    Seniority.EXECUTIVE: {"head", "director", "vp", "chief", "executive", "cxo"},
+}
+WORK_MODE_EVIDENCE: dict[WorkMode, set[str]] = {
+    WorkMode.REMOTE: {"remote", "wfh", "anywhere"},
+    WorkMode.HYBRID: {"hybrid"},
+    WorkMode.ONSITE: {"onsite", "office", "in-office", "site"},
+}
+
+
+def keep_stated_fields(req: HiringRequest, user_text: str) -> tuple[HiringRequest, list[str]]:
+    """Clear a seniority or work mode the user's own words do not support, and say so."""
+    words = tokens(user_text.replace("-", " ")) | tokens(user_text.replace("-", ""))
+    notes, changes = [], {}
+    if req.seniority and not (SENIORITY_EVIDENCE.get(req.seniority, set()) & words):
+        notes.append(
+            f"Ignored seniority '{req.seniority.value}': the request and answers do not state "
+            "one, so all levels are included."
+        )
+        changes["seniority"] = None
+    mode = req.work_mode
+    if mode and mode != WorkMode.UNKNOWN and not (WORK_MODE_EVIDENCE.get(mode, set()) & words):
+        notes.append(f"Ignored work mode '{mode.value}': the request and answers do not state one.")
+        changes["work_mode"] = None
+    return (req.model_copy(update=changes) if changes else req), notes
+
+
+def _user_text(raw: str, qa: list[QAPair]) -> str:
+    return " ".join([raw, *(q.answer for q in qa)])
 
 
 # ---- long-term memory -------------------------------------------------------------------------
@@ -85,7 +126,8 @@ def intake(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         raw = "(empty request)"
     try:
         res = runtime.context.llm.structured(HiringRequest, intake_messages(raw))
-        return {"request": res.value, "models_used": [res.model]}
+        request, notes = keep_stated_fields(res.value, raw)
+        return {"request": request, "models_used": [res.model], "assumptions": notes}
     except StructuredOutputError as exc:
         return {
             "request": fallback_parse(raw),
@@ -260,7 +302,8 @@ def _apply_answers(state: ScoutState, runtime: Runtime[ScoutContext], qa: list[Q
         res = runtime.context.llm.structured(
             HiringRequest, incorporate_messages(state.get("raw_request", ""), state["request"], qa)
         )
-        return {"request": res.value, "models_used": [res.model]}
+        request, notes = keep_stated_fields(res.value, _user_text(state.get("raw_request", ""), qa))
+        return {"request": request, "models_used": [res.model], "assumptions": notes}
     except StructuredOutputError as exc:
         return {"warnings": [f"Could not apply answers with the LLM ({exc}); kept the request"]}
 
@@ -288,7 +331,7 @@ def assume_defaults(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     return {
         **update,
         "qa_log": assumed,
-        "assumptions": notes,
+        "assumptions": update.get("assumptions", []) + notes,
         "warnings": update.get("warnings", []),
     }
 

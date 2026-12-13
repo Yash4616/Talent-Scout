@@ -14,7 +14,7 @@
       "created": "2026-11-06T08:53:55Z",
       "salary_max": 1000000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5955041425?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5955041425?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Rentomojo"
@@ -43,7 +43,7 @@
         "display_name": "GreedyGame",
         "__CLASS__": "Adzuna::API::Response::Company"
       },
-      "redirect_url": "https://www.adzuna.in/details/5918133861?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5918133861?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "salary_min": 1200000,
       "location": {
@@ -71,7 +71,7 @@
     },
     {
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=REDACTED",
       "created": "2026-11-18T06:48:50Z",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2OTU2ODkxMSIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.UBjyJyIz5z8EKALji8GODi7cVCdEguFPXci8vfi09n0",
@@ -101,7 +101,7 @@
       "description": "Job Description Duties: Power BI Development Develop interactive, user-friendly dashboards and reports in Power BI Build effective data models using DAX and Power Query Maintain version control and documentation of dashboards Maintain / Troubleshoot existing Power BI reports/dashboards and making necessary arrangements for data refresh as per required frequencies. SQL & Data Handling Write and optimize SQL queries for data extraction, transformation, and validation Perform data validation and q\u2026",
       "title": "Data Analyst",
       "id": "5983734064",
-      "redirect_url": "https://www.adzuna.in/details/5983734064?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5983734064?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2026-12-01T07:05:49Z",
@@ -144,7 +144,7 @@
         "__CLASS__": "Adzuna::API::Response::Category"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5146507084?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5146507084?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Amicus Therapeutics"
@@ -168,7 +168,7 @@
         "label": "IT Jobs"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5744868780?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5744868780?utm_medium=api&utm_source=REDACTED",
       "location": {
         "display_name": "Bangalore, Karnataka",
         "__CLASS__": "Adzuna::API::Response::Location",
@@ -194,7 +194,7 @@
         ]
       },
       "salary_min": 500000,
-      "redirect_url": "https://www.adzuna.in/details/1712428599?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/1712428599?utm_medium=api&utm_source=REDACTED",
       "salary_max": 1000000,
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
@@ -232,7 +232,7 @@
         "__CLASS__": "Adzuna::API::Response::Category"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5989783492?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5989783492?utm_medium=api&utm_source=REDACTED",
       "location": {
         "area": [
           "India",
@@ -257,7 +257,7 @@
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiIyODUzOTI3OTc0In0.ScOxjgpjYKnm-MdLUmhw8fMdNNKesqEHjCWDce3aBZM",
       "created": "2022-01-30T04:34:26Z",
       "salary_max": 1400000,
-      "redirect_url": "https://www.adzuna.in/details/2853927974?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2853927974?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "display_name": "Multi Recruit",
@@ -297,7 +297,7 @@
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI1OTg3MjM5OTgwIn0.le1a4JPlucx5Ly-TGLlLgv_Xwnr1BwDjtRnAyG1Vc90",
       "created": "2026-12-03T09:43:44Z",
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5987239980?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5987239980?utm_medium=api&utm_source=REDACTED",
       "id": "5987239980",
       "title": "Data Analyst",
       "description": "About Ascendion Ascendion is a leader in AI-Native platform driven software engineering company that underwrites outcomes, helping businesses innovate faster, smarter, and with greater impact. We partner with Global 2000 clients across North America, UK, Europe, and APAC to solve complex challenges in data, experience design, software product engineering, and workforce transformation. Powered by expert engineers, thousands of AI agents, and our Engineering to the Power of AI\u2122 (EngineeringAI) me\u2026"
@@ -319,7 +319,7 @@
       "salary_min": 1200000,
       "salary_is_predicted": "0",
       "salary_max": 1500000,
-      "redirect_url": "https://www.adzuna.in/details/4715697356?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/4715697356?utm_medium=api&utm_source=REDACTED",
       "category": {
         "label": "IT Jobs",
         "__CLASS__": "Adzuna::API::Response::Category",
@@ -344,7 +344,7 @@
       },
       "salary_max": 1500000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/2403881225?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2403881225?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiIyNDAzODgxMjI1In0.0cTMmZO8ZiV91AiDjB57wlGmDhvdNTfUDoN_NRPz8ws",
       "category": {
@@ -383,7 +383,7 @@
         "tag": "it-jobs"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/2539490267?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2539490267?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Graphene Services Pte Ltd"
@@ -407,7 +407,7 @@
           "Bangalore"
         ]
       },
-      "redirect_url": "https://www.adzuna.in/details/5681009000?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5681009000?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "category": {
         "label": "IT Jobs",
@@ -431,7 +431,7 @@
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI1NzA2NDYyNDI1In0.AVsqA3UldHu2N0rguNjDJJjdy2_JPEMLEysp9tlB6HU",
       "created": "2026-04-22T01:59:28Z",
-      "redirect_url": "https://www.adzuna.in/details/5706462425?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5706462425?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "display_name": "Cytiva Life Science",
@@ -472,7 +472,7 @@
       },
       "salary_max": 500000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/4344578568?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/4344578568?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2023-10-02T13:22:30Z",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNDM0NDU3ODU2OCIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.UFJbwyVf-UD2IOLsOJ2oMp16y4v4Y9G1SQSqdDU7HUk",
@@ -511,7 +511,7 @@
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI1OTcyMzcwOTE1In0.Uc32LpgxZqPexnSvK4bkM0h2ZeKwA2VLmvLB6V00RHw",
       "created": "2026-11-20T09:33:51Z",
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5972370915?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.in/details/5972370915?utm_medium=api&utm_source=REDACTED"
     },
     {
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTc2MjI4NjM0MyIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.GjWydw5ruzn_HF4cJQy2M7dfmi1SrJCmwaDfJzQQ1zg",
@@ -522,7 +522,7 @@
         "tag": "it-jobs"
       },
       "created": "2026-06-13T13:33:59Z",
-      "redirect_url": "https://www.adzuna.in/details/5762286343?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5762286343?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -554,7 +554,7 @@
       "created": "2020-10-15T02:16:09Z",
       "salary_is_predicted": "0",
       "salary_max": 700000,
-      "redirect_url": "https://www.adzuna.in/details/1762829126?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/1762829126?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Awign"
@@ -593,7 +593,7 @@
       "created": "2026-09-18T21:57:43Z",
       "salary_is_predicted": "0",
       "salary_max": 600000,
-      "redirect_url": "https://www.adzuna.in/details/5889572874?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5889572874?utm_medium=api&utm_source=REDACTED",
       "salary_min": 600000,
       "location": {
         "area": [
@@ -616,7 +616,7 @@
       "created": "2021-10-24T04:00:25Z",
       "salary_max": 1600000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/2572832371?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2572832371?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "BitClass"
@@ -643,7 +643,7 @@
       "id": "2635526340",
       "salary_max": 800000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/2635526340?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2635526340?utm_medium=api&utm_source=REDACTED",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiMjYzNTUyNjM0MCIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.yd8OMDMzzmK1BVczPQiWD9XBRIz1Lv9A85Zg9-PtiR8",
       "__CLASS__": "Adzuna::API::Response::Job",
       "category": {
@@ -694,7 +694,7 @@
         "tag": "it-jobs"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5879561813?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.in/details/5879561813?utm_medium=api&utm_source=REDACTED"
     },
     {
       "company": {
@@ -709,7 +709,7 @@
         "label": "IT Jobs",
         "__CLASS__": "Adzuna::API::Response::Category"
       },
-      "redirect_url": "https://www.adzuna.in/details/5522126592?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5522126592?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "location": {
         "display_name": "Bangalore, Karnataka",
@@ -740,7 +740,7 @@
         "display_name": "Immunogen Pharmaceutical"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/4801558701?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/4801558701?utm_medium=api&utm_source=REDACTED",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI0ODAxNTU4NzAxIn0.uJfUF7Z27a0uB7ev-KK_yRHW0ma6dkhyCvAnj1PRHfE",
       "__CLASS__": "Adzuna::API::Response::Job",
       "category": {
@@ -773,7 +773,7 @@
         "__CLASS__": "Adzuna::API::Response::Company"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5935580888?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5935580888?utm_medium=api&utm_source=REDACTED",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTkzNTU4MDg4OCIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.OPC0vsnZ5OfSrMwkYCY0-DTVA6NOS0YM5rmmjepZSQI",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2026-10-20T22:06:33Z",
@@ -793,7 +793,7 @@
         "display_name": "Bangalore, Karnataka",
         "__CLASS__": "Adzuna::API::Response::Location"
       },
-      "redirect_url": "https://www.adzuna.in/details/5891404249?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5891404249?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "category": {
         "label": "IT Jobs",
@@ -815,7 +815,7 @@
       "description": "Introduction Retail Media Data Operations Analyst: The Retail Media Data Operations Analyst is responsible for transforming fragmented reporting from retail media networks, third-party media partners, retailers, and measurement providers into standardized, validated, analysis-ready datasets. This role serves as the operational bridge between media activation, partner reporting, Business Intelligence, and client analytics. The analyst will manage the data preparation lifecycle from reporting int\u2026",
       "title": "Data Analyst",
       "id": "5982300432",
-      "redirect_url": "https://www.adzuna.in/details/5982300432?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5982300432?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI1OTgyMzAwNDMyIn0.4fHROzTjYUA5jaa6zGOKduVrcMNadx2OJJc8F6ptzlM",
       "__CLASS__": "Adzuna::API::Response::Job",
@@ -850,7 +850,7 @@
       },
       "salary_is_predicted": "0",
       "salary_max": 2000000,
-      "redirect_url": "https://www.adzuna.in/details/2830210357?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2830210357?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiIyODMwMjEwMzU3In0.gXvtgBkXqt59ejkW31aSU3-Q6PZoWXwP60aXbsjm6eE",
       "created": "2022-01-21T04:29:35Z",
@@ -895,7 +895,7 @@
       },
       "salary_is_predicted": "0",
       "salary_max": 1400000,
-      "redirect_url": "https://www.adzuna.in/details/2830210287?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2830210287?utm_medium=api&utm_source=REDACTED",
       "id": "2830210287",
       "title": "Data Analyst",
       "description": "1. 2 to 4 years of experience 2. hands on experience using python, sql, tablaue 3. Data Analyst About Amagi ( www.amagi.com ): Amagi is a market leader in cloud based media technology services for channel creation, distribution and ad monetization. Amagi\u2019s cloud technology and managed services is used by TV networks, content owners, sports rights owners and pay TV / OTT platforms to create 24x7 linear channels for OTT and broadcast and deliver them to end consumers. Amagi\u2019s pioneering and marke\u2026",
@@ -914,7 +914,7 @@
         "label": "IT Jobs",
         "__CLASS__": "Adzuna::API::Response::Category"
       },
-      "redirect_url": "https://www.adzuna.in/details/5964774530?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5964774530?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -950,7 +950,7 @@
         "__CLASS__": "Adzuna::API::Response::Company"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/6000805227?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/6000805227?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2026-12-12T12:46:17Z",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI2MDAwODA1MjI3In0.RMRLV-D-SxiKlRztlVlUwFrff0jlj1549MlZ5O6yRSk",
@@ -984,7 +984,7 @@
         "tag": "it-jobs"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/6002220974?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/6002220974?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Target"
@@ -1001,7 +1001,7 @@
         "display_name": "Cisco",
         "__CLASS__": "Adzuna::API::Response::Company"
       },
-      "redirect_url": "https://www.adzuna.in/details/6001461608?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/6001461608?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
       "category": {
@@ -1027,7 +1027,7 @@
       "description": "The application window is expected to close on: 12/16/2026 Job posting may be removed earlier if the position is filled or if a sufficient number of applications are received. _Job posting may be removed earlier if the position is filled or if a sufficient number of applications are received._ Meet the Team The Global Process and Business Intelligence group is a core component of the Product Operations Central team, providing a centralized hub of multi-disciplinary expertise that strengthens th\u2026",
       "title": "Data Analyst",
       "id": "6002218969",
-      "redirect_url": "https://www.adzuna.in/details/6002218969?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/6002218969?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2026-12-13T12:45:28Z",
@@ -1060,7 +1060,7 @@
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Marktine"
       },
-      "redirect_url": "https://www.adzuna.in/details/2177266370?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2177266370?utm_medium=api&utm_source=REDACTED",
       "salary_max": 1500000,
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
@@ -1104,7 +1104,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "scientific-qa-jobs"
       },
-      "redirect_url": "https://www.adzuna.in/details/4801598617?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/4801598617?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -1122,7 +1122,7 @@
       },
       "salary_max": 1500000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/3679469504?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/3679469504?utm_medium=api&utm_source=REDACTED",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
         "display_name": "Indium Software"
@@ -1165,7 +1165,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "label": "IT Jobs"
       },
-      "redirect_url": "https://www.adzuna.in/details/1171507526?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/1171507526?utm_medium=api&utm_source=REDACTED",
       "salary_max": 1200000,
       "salary_is_predicted": "0",
       "id": 1171507526,
@@ -1202,7 +1202,7 @@
       },
       "salary_is_predicted": "0",
       "salary_max": 600000,
-      "redirect_url": "https://www.adzuna.in/details/1186010488?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.in/details/1186010488?utm_medium=api&utm_source=REDACTED"
     },
     {
       "title": "Data Analyst",
@@ -1221,7 +1221,7 @@
       "salary_min": 500000,
       "salary_is_predicted": "0",
       "salary_max": 2100000,
-      "redirect_url": "https://www.adzuna.in/details/2577819167?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2577819167?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiMjU3NzgxOTE2NyIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.QPLKw-_T8G9zpY25m5tv-Ur5GPOAQ2XlEMU-qmwtWLU",
       "category": {
@@ -1237,7 +1237,7 @@
     },
     {
       "salary_max": 1500000,
-      "redirect_url": "https://www.adzuna.in/details/2653476396?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/2653476396?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiIyNjUzNDc2Mzk2In0.ST1eaC3y9EuYtc6BPJ4P7nSmCKBOunZTo2bkm2MZ6wg",
@@ -1277,7 +1277,7 @@
         "__CLASS__": "Adzuna::API::Response::Location"
       },
       "salary_min": 1000000,
-      "redirect_url": "https://www.adzuna.in/details/3801594068?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/3801594068?utm_medium=api&utm_source=REDACTED",
       "salary_max": 3000000,
       "salary_is_predicted": "0",
       "created": "2022-12-26T06:16:30Z",
@@ -1317,7 +1317,7 @@
         "tag": "it-jobs"
       },
       "salary_max": 800000,
-      "redirect_url": "https://www.adzuna.in/details/1171509599?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/1171509599?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -1344,7 +1344,7 @@
         "display_name": "Peak Hire Solutions"
       },
       "salary_max": 1100000,
-      "redirect_url": "https://www.adzuna.in/details/5531896486?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5531896486?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTUzMTg5NjQ4NiIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.fzoNDR-k0T97RpUECbbd2EZscdpRXtnRx8MbZtKaFts",
@@ -1366,7 +1366,7 @@
       "id": "5314053973",
       "salary_is_predicted": "0",
       "salary_max": 100000,
-      "redirect_url": "https://www.adzuna.in/details/5314053973?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5314053973?utm_medium=api&utm_source=REDACTED",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiekd6N0F0VDI4UkdTYmE1MzhTZjlkdyIsImkiOiI1MzE0MDUzOTczIn0.EocW7Y51YF74mSdIUdrJFQS_2fs748Q9hv-Ioepp438",
       "__CLASS__": "Adzuna::API::Response::Job",
       "created": "2025-07-21T05:27:56Z",
@@ -1397,7 +1397,7 @@
       "id": "5294954886",
       "salary_max": 850000,
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5294954886?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5294954886?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "category": {
         "tag": "it-jobs",
@@ -1427,7 +1427,7 @@
         "display_name": "Recro"
       },
       "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/4282822424?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/4282822424?utm_medium=api&utm_source=REDACTED",
       "__CLASS__": "Adzuna::API::Response::Job",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNDI4MjgyMjQyNCIsInMiOiJ6R3o3QXRUMjhSR1NiYTUzOFNmOWR3In0.L6P8FarAbh5yuXCCNTXS74ZOKxMnmcs8b3WwjhCfG0s",
       "created": "2023-08-29T13:12:02Z",
@@ -1477,7 +1477,7 @@
         "label": "IT Jobs",
         "__CLASS__": "Adzuna::API::Response::Category"
       },
-      "redirect_url": "https://www.adzuna.in/details/5903797679?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5903797679?utm_medium=api&utm_source=REDACTED",
       "salary_max": 500000,
       "salary_is_predicted": "0"
     },
@@ -1499,7 +1499,7 @@
         "label": "IT Jobs"
       },
       "salary_max": 1200000,
-      "redirect_url": "https://www.adzuna.in/details/5925676275?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.in/details/5925676275?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "0",
       "salary_min": 700000,
       "location": {

@@ -4,7 +4,7 @@
   "__CLASS__": "Adzuna::API::Response::JobSearchResults",
   "results": [
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
       "salary_max": 299000,
       "longitude": -97.744386,
       "location": {
@@ -38,7 +38,7 @@
     },
     {
       "longitude": -97.744386,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
       "salary_max": 245000,
       "category": {
         "tag": "engineering-jobs",
@@ -72,7 +72,7 @@
     {
       "longitude": -97.74138,
       "salary_max": 150000,
-      "redirect_url": "https://www.adzuna.com/land/ad/5975947797?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
+      "redirect_url": "https://www.adzuna.com/land/ad/5975947797?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
       "latitude": 30.2847,
       "created": "2026-11-23T03:56:45Z",
       "category": {
@@ -120,7 +120,7 @@
       },
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Architect Software Engineer",
-      "redirect_url": "https://www.adzuna.com/land/ad/5994772344?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=C11A5FAE4B6AAFF39AF06DC56F21F5CA57700F16",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994772344?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=C11A5FAE4B6AAFF39AF06DC56F21F5CA57700F16",
       "longitude": -97.865683,
       "location": {
         "display_name": "Bee Cave, Travis County",
@@ -138,7 +138,7 @@
     },
     {
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5863093215?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=0A88DFCD95E1904B0FB0CFBD92FC8E5D844B3D7B",
+      "redirect_url": "https://www.adzuna.com/land/ad/5863093215?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=0A88DFCD95E1904B0FB0CFBD92FC8E5D844B3D7B",
       "contract_type": "contract",
       "latitude": 30.320233,
       "location": {
@@ -171,7 +171,7 @@
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg2MzA5MzIxNSIsInMiOiI2S2ZXQjlUMjhSR2o2bzVKc3NNLWV3In0.9b_PI_S7NNi5hpQfoPjKbDIqO0dA_b9slJAgH_AHynE"
     },
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5996233668?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=3DEFFA7812012CFBA687245655CD15B220ED94EE",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996233668?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=3DEFFA7812012CFBA687245655CD15B220ED94EE",
       "longitude": -97.865683,
       "salary_min": 137461.94,
       "location": {
@@ -215,7 +215,7 @@
       },
       "longitude": -97.74138,
       "salary_max": 225000,
-      "redirect_url": "https://www.adzuna.com/land/ad/5994422570?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=63B44792F286656440A774E891C2791392ECF23C",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994422570?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=63B44792F286656440A774E891C2791392ECF23C",
       "category": {
         "tag": "it-jobs",
         "label": "IT Jobs",
@@ -252,7 +252,7 @@
       },
       "id": "5996234281",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996234281?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=6B23EBF7B3E6CA10ED4D4CC0117ACDF812452A3F",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996234281?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=6B23EBF7B3E6CA10ED4D4CC0117ACDF812452A3F",
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Java Software Engineer",
       "category": {
@@ -287,7 +287,7 @@
       },
       "id": "5862367266",
       "latitude": 30.320233,
-      "redirect_url": "https://www.adzuna.com/land/ad/5862367266?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=1DC77E876B10328CBC2A68B5AE8675205703994E",
+      "redirect_url": "https://www.adzuna.com/land/ad/5862367266?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=1DC77E876B10328CBC2A68B5AE8675205703994E",
       "longitude": -97.865683,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg2MjM2NzI2NiIsInMiOiI2S2ZXQjlUMjhSR2o2bzVKc3NNLWV3In0.9hGpymlM7ER7OpBXc3n-KPMb6CN69wbYwk1DnHuAA0Y",
       "company": {
@@ -309,7 +309,7 @@
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Senior Staff Software Engineer",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5994772126?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=B14081EA222F3655A8E80195BA2BD0D1AD89608E",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994772126?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=B14081EA222F3655A8E80195BA2BD0D1AD89608E",
       "latitude": 30.320233,
       "location": {
         "display_name": "Bee Cave, Travis County",
@@ -342,7 +342,7 @@
     {
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Senior Software Engineer, Orchestration",
-      "redirect_url": "https://www.adzuna.com/land/ad/5988225894?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=40AC158D593C42797A60AA3CA9BF05CACFA93097",
+      "redirect_url": "https://www.adzuna.com/land/ad/5988225894?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=40AC158D593C42797A60AA3CA9BF05CACFA93097",
       "longitude": -97.865683,
       "id": "5988225894",
       "location": {
@@ -377,7 +377,7 @@
       "title": "Software Engineer II - Remote",
       "__CLASS__": "Adzuna::API::Response::Job",
       "contract_type": "contract",
-      "redirect_url": "https://www.adzuna.com/land/ad/5863092561?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=B0D8F04D81238831C0D3717F281DB2B640D6C8B4",
+      "redirect_url": "https://www.adzuna.com/land/ad/5863092561?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=B0D8F04D81238831C0D3717F281DB2B640D6C8B4",
       "longitude": -97.865683,
       "salary_min": 118032.21,
       "location": {
@@ -410,7 +410,7 @@
     {
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Senior Software Engineering Manager",
-      "redirect_url": "https://www.adzuna.com/land/ad/5953316538?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=5E373669C0B56B17B552C711285B2CA901FAC33E",
+      "redirect_url": "https://www.adzuna.com/land/ad/5953316538?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=5E373669C0B56B17B552C711285B2CA901FAC33E",
       "longitude": -97.865683,
       "salary_min": 112419.16,
       "location": {
@@ -443,7 +443,7 @@
     },
     {
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5989975507?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989975507?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E",
       "salary_max": 96039.34,
       "created": "2026-12-04T15:16:59Z",
       "latitude": 30.320233,
@@ -496,7 +496,7 @@
       "latitude": 30.320233,
       "created": "2026-12-07T17:30:41Z",
       "salary_max": 102684.19,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993735106?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=C32B515D653F5867B22031DD6F359542E21D593B",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993735106?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=C32B515D653F5867B22031DD6F359542E21D593B",
       "longitude": -97.865683,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiNktmV0I5VDI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTkzNzM1MTA2In0.G0PROjOcKeYESf1htCPKnbH4LJNaG1ChD5sabkpfCeg",
       "company": {
@@ -508,7 +508,7 @@
       "title": "Wireless Software Engineer"
     },
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5989978241?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=C4BF270DDF0C38184876F591398B439EE3CED0D8",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989978241?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=C4BF270DDF0C38184876F591398B439EE3CED0D8",
       "salary_max": 133212.61,
       "longitude": -97.865683,
       "salary_is_predicted": "1",
@@ -570,11 +570,11 @@
       "id": "5991432036",
       "salary_min": 195051.11,
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5991432036?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=591AB016A22C44652C728ECA590E70877C87090B",
+      "redirect_url": "https://www.adzuna.com/land/ad/5991432036?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=591AB016A22C44652C728ECA590E70877C87090B",
       "salary_max": 195051.11
     },
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5973283151?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=57C5002DEFA5F7C2E6857BECFF919DC50276F9E4",
+      "redirect_url": "https://www.adzuna.com/land/ad/5973283151?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=57C5002DEFA5F7C2E6857BECFF919DC50276F9E4",
       "salary_max": 128788.69,
       "longitude": -97.865683,
       "salary_min": 128788.69,
@@ -608,7 +608,7 @@
     },
     {
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502432?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=143F062D15A00E37DEAE033D9EA211AF161881F6",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502432?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=143F062D15A00E37DEAE033D9EA211AF161881F6",
       "latitude": 30.320233,
       "salary_min": 164913.6,
       "location": {
@@ -657,7 +657,7 @@
       },
       "salary_min": 223762.23,
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5983861164?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=0E915A38469B2F13FCC57070AB52C9D2EE30B7DF",
+      "redirect_url": "https://www.adzuna.com/land/ad/5983861164?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=0E915A38469B2F13FCC57070AB52C9D2EE30B7DF",
       "description": "We\u2019re looking for a Senior Principal Software Engineer to join Procore\u2019s Workflows team. In this role, you\u2019ll have the unique opportunity to drive the next generation of construction platform initiatives in a global SaaS infrastructure. You\u2019ll work with our dedicated and talented team spanning Engineering, Product Management, UX and Architects to create and scale the next generation Procore experience on our web platform. You\u2019ll bring your deep experience in Web, Backend, UI/UX, Micro Front-end\u2026",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -678,7 +678,7 @@
       "title": "Senior Software Engineer, AI Platform",
       "__CLASS__": "Adzuna::API::Response::Job",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5983862005?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=C275CC30AA5BAD6F0F8A3EC4C749C433DE1E0F87",
+      "redirect_url": "https://www.adzuna.com/land/ad/5983862005?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=C275CC30AA5BAD6F0F8A3EC4C749C433DE1E0F87",
       "latitude": 30.320233,
       "salary_min": 202331.12,
       "location": {
@@ -727,7 +727,7 @@
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Principal Software Engineer - Vector Search",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502929?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=CFC48408EA3402BB00CE815EBE30832C75976575",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502929?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=CFC48408EA3402BB00CE815EBE30832C75976575",
       "latitude": 30.320233,
       "salary_min": 126200.05,
       "location": {
@@ -774,7 +774,7 @@
       },
       "salary_min": 222582.08,
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5983861431?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=526FDBD496880D831B4C5DF210C01FD9B3377E0A"
+      "redirect_url": "https://www.adzuna.com/land/ad/5983861431?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=526FDBD496880D831B4C5DF210C01FD9B3377E0A"
     },
     {
       "company": {
@@ -807,7 +807,7 @@
       "id": "5993502952",
       "salary_min": 162679.22,
       "latitude": 30.320233,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502952?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=93D269F7C53DA35572CB8DA0CDD24A277DA78FBB",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502952?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=93D269F7C53DA35572CB8DA0CDD24A277DA78FBB",
       "longitude": -97.865683
     },
     {
@@ -839,7 +839,7 @@
       },
       "id": "5993502930",
       "latitude": 30.320233,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502930?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=A1E9C53351C9B56FA4BD63F782B1AAED74743185",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502930?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=A1E9C53351C9B56FA4BD63F782B1AAED74743185",
       "longitude": -97.865683,
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Principal Software Engineer - Performance Tuning"
@@ -863,7 +863,7 @@
       "title": "Principal Software Engineer - Storage Engine",
       "__CLASS__": "Adzuna::API::Response::Job",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502129?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=354CB57DB135CD2BED195115F74160853AF67241",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502129?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=354CB57DB135CD2BED195115F74160853AF67241",
       "latitude": 30.320233,
       "salary_min": 176047.38,
       "id": "5993502129",
@@ -880,7 +880,7 @@
     },
     {
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502878?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=4E3022AD0CD6F3F8250A8D6EFB7F10D65D6557B9",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502878?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=4E3022AD0CD6F3F8250A8D6EFB7F10D65D6557B9",
       "latitude": 30.320233,
       "salary_min": 117713.63,
       "id": "5993502878",
@@ -930,7 +930,7 @@
       "created": "2026-12-03T08:30:41Z",
       "title": "C++ Software Engineer- Global Market Maker",
       "__CLASS__": "Adzuna::API::Response::Job",
-      "redirect_url": "https://www.adzuna.com/land/ad/5988076392?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=A47EFB34E7079FFAE32AF0BA36331256885018D6",
+      "redirect_url": "https://www.adzuna.com/land/ad/5988076392?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=A47EFB34E7079FFAE32AF0BA36331256885018D6",
       "longitude": -97.865683,
       "salary_min": 219693.31,
       "location": {
@@ -968,7 +968,7 @@
       "salary_is_predicted": "1",
       "salary_min": 126806.4,
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5998555187?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=744AA0AD3B85667B5DBBE1204EB198EB71ECD8BF",
+      "redirect_url": "https://www.adzuna.com/land/ad/5998555187?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=744AA0AD3B85667B5DBBE1204EB198EB71ECD8BF",
       "salary_max": 126806.4,
       "description": "Job: 3052534 Job Description: Senior Integration Software Engineer Location: Temple, TX or Austin, TX (Hybrid) Schedule: Hybrid, minimum 3 days onsite About the Role We are seeking a highly skilled Senior Integration Software Engineer to help design, build, and scale our cloud-native Enterprise Integration Hub (EIH) on Google Cloud Platform (Google Cloud Platform) . The EIH serves as the foundation for real-time, event-driven integration across enterprise applications and supports critical supp\u2026",
       "company": {
@@ -982,7 +982,7 @@
     {
       "longitude": -97.865683,
       "salary_max": 97722.88,
-      "redirect_url": "https://www.adzuna.com/land/ad/5963697715?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=3CEE7D215AF35BAFF565650B88900B280D97993A",
+      "redirect_url": "https://www.adzuna.com/land/ad/5963697715?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=3CEE7D215AF35BAFF565650B88900B280D97993A",
       "created": "2026-11-12T15:48:53Z",
       "latitude": 30.320233,
       "category": {
@@ -1029,7 +1029,7 @@
         "display_name": "Qualia"
       },
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502239?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=DE371EC2646B14B89A621D506D840C062346E524",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502239?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=DE371EC2646B14B89A621D506D840C062346E524",
       "latitude": 30.320233,
       "salary_min": 158043.7,
       "id": "5993502239",
@@ -1068,7 +1068,7 @@
       "created": "2026-12-04T15:14:23Z",
       "latitude": 30.320233,
       "salary_max": 167613.98,
-      "redirect_url": "https://www.adzuna.com/land/ad/5989968957?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=BCC51DB4623F7DD90C0A02749FF6A381B305C918",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989968957?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=BCC51DB4623F7DD90C0A02749FF6A381B305C918",
       "longitude": -97.865683,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTk2ODk1NyIsInMiOiI2S2ZXQjlUMjhSR2o2bzVKc3NNLWV3In0.gYdkYKBWnh9h7mc3yDjSe4R-8MgzD55wFXQs6SKoS6g",
       "company": {
@@ -1098,7 +1098,7 @@
       "title": "Senior Software Engineer \u2013 Java & API Security",
       "__CLASS__": "Adzuna::API::Response::Job",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5991300544?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=01EA821FD4F5CDBABC425E8D96E3AE8419576541",
+      "redirect_url": "https://www.adzuna.com/land/ad/5991300544?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=01EA821FD4F5CDBABC425E8D96E3AE8419576541",
       "latitude": 30.320233,
       "salary_min": 135461.72,
       "id": "5991300544",
@@ -1136,7 +1136,7 @@
       "salary_is_predicted": "1",
       "longitude": -97.865683,
       "salary_max": 130034.7,
-      "redirect_url": "https://www.adzuna.com/land/ad/5898538589?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=BA8F9DD48D088A96644DB79400E345F19B5FFF7B",
+      "redirect_url": "https://www.adzuna.com/land/ad/5898538589?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=BA8F9DD48D088A96644DB79400E345F19B5FFF7B",
       "description": "Job Title: Java Backend Developer with AI/DLC Location: Austin, TX or Southlake, TX. Duration: 6 to 12 Months Employment Type: Contract-to-Hire Experience: 10 Years Job Overview We are looking for an experienced Java Backend Developer with AI/DLC experience to design, develop, and maintain scalable backend applications and microservices. The ideal candidate will be a strong Java/Spring Boot backend engineer first , with hands-on experience using modern AI tools and Generative AI capabilities to\u2026",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg5ODUzODU4OSIsInMiOiI2S2ZXQjlUMjhSR2o2bzVKc3NNLWV3In0.e1h1g41PvR2FNStieC_Wx9HXpklxkIPS45YhDFz8XzQ",
       "company": {
@@ -1177,11 +1177,11 @@
       "salary_min": 92447.38,
       "longitude": -97.865683,
       "salary_max": 92447.38,
-      "redirect_url": "https://www.adzuna.com/land/ad/5903044904?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=044D28AF3C4B338340414862A0F5E042A657E8D0"
+      "redirect_url": "https://www.adzuna.com/land/ad/5903044904?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=044D28AF3C4B338340414862A0F5E042A657E8D0"
     },
     {
       "salary_max": 155810.84,
-      "redirect_url": "https://www.adzuna.com/land/ad/5890075272?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=D2AD7ED5C48BDBE7351C149AABB989596B13BD71",
+      "redirect_url": "https://www.adzuna.com/land/ad/5890075272?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=D2AD7ED5C48BDBE7351C149AABB989596B13BD71",
       "longitude": -97.865683,
       "salary_min": 155810.84,
       "salary_is_predicted": "1",
@@ -1233,7 +1233,7 @@
         "tag": "it-jobs",
         "label": "IT Jobs"
       },
-      "redirect_url": "https://www.adzuna.com/land/ad/5843081387?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=8BB9E397D46D4B58D2C64BDA36F500E7258E10B7",
+      "redirect_url": "https://www.adzuna.com/land/ad/5843081387?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=8BB9E397D46D4B58D2C64BDA36F500E7258E10B7",
       "salary_max": 246859.47,
       "longitude": -97.865683,
       "company": {
@@ -1248,7 +1248,7 @@
     {
       "longitude": -97.865683,
       "salary_max": 269108.94,
-      "redirect_url": "https://www.adzuna.com/land/ad/5951288642?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=1144121695927611AF30221F1C51D49E327BF87F",
+      "redirect_url": "https://www.adzuna.com/land/ad/5951288642?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=1144121695927611AF30221F1C51D49E327BF87F",
       "category": {
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "it-jobs",
@@ -1280,7 +1280,7 @@
     },
     {
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5816120312?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=F79531D59831DF96B0E769A2CD9846014D4740AC",
+      "redirect_url": "https://www.adzuna.com/land/ad/5816120312?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=F79531D59831DF96B0E769A2CD9846014D4740AC",
       "salary_max": 172513.27,
       "category": {
         "label": "Engineering Jobs",
@@ -1333,7 +1333,7 @@
         "__CLASS__": "Adzuna::API::Response::Category"
       },
       "salary_max": 121859.93,
-      "redirect_url": "https://www.adzuna.com/land/ad/5929536486?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=16954350F8DFF40390B625DB5B30CEFA74973B32",
+      "redirect_url": "https://www.adzuna.com/land/ad/5929536486?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=16954350F8DFF40390B625DB5B30CEFA74973B32",
       "longitude": -97.865683,
       "company": {
         "display_name": "Oracle Corporation",
@@ -1374,7 +1374,7 @@
         "__CLASS__": "Adzuna::API::Response::Category"
       },
       "salary_max": 153715.64,
-      "redirect_url": "https://www.adzuna.com/land/ad/5990067081?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=7018C095B956293E2317F2609264D3D4F4850588",
+      "redirect_url": "https://www.adzuna.com/land/ad/5990067081?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=7018C095B956293E2317F2609264D3D4F4850588",
       "longitude": -97.865683
     },
     {
@@ -1391,7 +1391,7 @@
       },
       "salary_min": 117234.92,
       "latitude": 30.320233,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502454?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=99D2D7FFF21737EECED8FF5FFB35EEFB606A74C4",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502454?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=99D2D7FFF21737EECED8FF5FFB35EEFB606A74C4",
       "longitude": -97.865683,
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "Senior Software Engineer - Query Engine, Database Internals",
@@ -1428,7 +1428,7 @@
       "id": "5993502328",
       "salary_min": 101979.78,
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502328?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=4AC12E959452FCBA8D6283890BF36877E89153B7",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502328?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=4AC12E959452FCBA8D6283890BF36877E89153B7",
       "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale \u2014 unleashing the potential of businesses and people. The Elastic Search AI Platform, used by more than 50% of the Fortune 500, brings together the precision of search and the intelligence of AI to enable everyone to accelerate the results that matter. By taking advantage of all structured and unstructured data \u2014 securing and protecting private information more effectively \u2026",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -1464,7 +1464,7 @@
       "title": "Senior Software Engineer - Serverless - Platform Control Plane",
       "__CLASS__": "Adzuna::API::Response::Job",
       "longitude": -97.865683,
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502250?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=B075FECBF172DF683EFE8580E2ABE7C930079B34",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502250?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=B075FECBF172DF683EFE8580E2ABE7C930079B34",
       "latitude": 30.320233,
       "location": {
         "__CLASS__": "Adzuna::API::Response::Location",
@@ -1497,7 +1497,7 @@
       },
       "title": "Principal Software Engineer I - Platform Billing Core",
       "__CLASS__": "Adzuna::API::Response::Job",
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502921?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=9A7F32B82F8081DB3C7555071562106C78A3BD3D",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502921?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=9A7F32B82F8081DB3C7555071562106C78A3BD3D",
       "longitude": -97.865683,
       "location": {
         "display_name": "Bee Cave, Travis County",
@@ -1531,7 +1531,7 @@
       },
       "title": "Senior Software Engineer - Storage Engine, Database Internals",
       "__CLASS__": "Adzuna::API::Response::Job",
-      "redirect_url": "https://www.adzuna.com/land/ad/5993502915?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=1965E74F243C9E5847C4F31B1397E8E4A77B62BD",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502915?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=1965E74F243C9E5847C4F31B1397E8E4A77B62BD",
       "longitude": -97.865683,
       "location": {
         "area": [
@@ -1576,7 +1576,7 @@
         "display_name": "Bee Cave, Travis County"
       },
       "latitude": 30.320233,
-      "redirect_url": "https://www.adzuna.com/land/ad/5963355421?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=3CD0B1012C0D686C1496976E884B3673BA11EAC8",
+      "redirect_url": "https://www.adzuna.com/land/ad/5963355421?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=3CD0B1012C0D686C1496976E884B3673BA11EAC8",
       "longitude": -97.865683,
       "title": "Senior Staff Software Engineer, Browser (New Products)",
       "__CLASS__": "Adzuna::API::Response::Job"
@@ -1585,7 +1585,7 @@
       "__CLASS__": "Adzuna::API::Response::Job",
       "title": "2027 Summer Intern - Technology Analyst, Software Engineering",
       "contract_type": "contract",
-      "redirect_url": "https://www.adzuna.com/land/ad/5959294254?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=0062A4B3264239E55EB6D0A032BBC857888ACACF",
+      "redirect_url": "https://www.adzuna.com/land/ad/5959294254?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=0062A4B3264239E55EB6D0A032BBC857888ACACF",
       "longitude": -97.865683,
       "id": "5959294254",
       "location": {
@@ -1634,7 +1634,7 @@
       "title": "Software Engineer",
       "__CLASS__": "Adzuna::API::Response::Job",
       "longitude": -97.744386,
-      "redirect_url": "https://www.adzuna.com/details/5964988857?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5964988857?utm_medium=api&utm_source=REDACTED",
       "contract_type": "contract",
       "latitude": 30.272921,
       "salary_min": 238504.17,
@@ -1661,7 +1661,7 @@
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiNktmV0I5VDI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTg5OTcyMzE4In0.3U_Ii8I0LsOQORQuusQpmfnEgjZc_zNTLeP4QDfCQww",
       "longitude": -97.865683,
       "salary_max": 104948.49,
-      "redirect_url": "https://www.adzuna.com/land/ad/5989972318?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=84cc5ed1&v=0EE534083602471584BA0E3749A6D2D221F8DBAE",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989972318?se=6KfWB9T28RGj6o5JssM-ew&utm_medium=api&utm_source=REDACTED&v=0EE534083602471584BA0E3749A6D2D221F8DBAE",
       "latitude": 30.320233,
       "created": "2026-12-04T15:15:45Z",
       "category": {

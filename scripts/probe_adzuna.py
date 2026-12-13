@@ -90,7 +90,11 @@ def main() -> None:
             print(resp.text[:500])
             continue
         data = resp.json()
-        (FIXTURES / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+        # Adzuna puts the app_id in every redirect_url (utm_source); keep it out of the repo
+        text = json.dumps(data, indent=2)
+        if get_settings().adzuna_app_id:
+            text = text.replace(get_settings().adzuna_app_id, "REDACTED")
+        (FIXTURES / f"{name}.json").write_text(text, encoding="utf-8")
         summarise(name, data)
 
 

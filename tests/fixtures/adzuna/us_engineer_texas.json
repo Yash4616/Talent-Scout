@@ -10,7 +10,7 @@
       "created": "2026-12-10T14:09:14Z",
       "salary_max": 110000,
       "latitude": 29.7486,
-      "redirect_url": "https://www.adzuna.com/details/5998255657?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5998255657?utm_medium=api&utm_source=REDACTED",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODI1NTY1NyIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.GQuPqbtvwy7tMui_Njp8on99t0qhTHeuKEB8ZDgSdT8",
       "company": {
         "display_name": "Momentum Power Corporation",
@@ -68,11 +68,11 @@
       "latitude": 32.96613,
       "salary_max": 59475.48,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMDA0OTU1MCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.5OcIfBIulNSmtXwp-X3aVOiW7PSujAOBOIbOl669YAQ",
-      "redirect_url": "https://www.adzuna.com/details/6000049550?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.com/details/6000049550?utm_medium=api&utm_source=REDACTED"
     },
     {
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk4NzY2NTQ4In0.rYtxntpg8ioSwV4TYKoYfCmvjo1BD3foUnwfk7g0tW4",
-      "redirect_url": "https://www.adzuna.com/details/5998766548?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5998766548?utm_medium=api&utm_source=REDACTED",
       "latitude": 29.7486,
       "salary_max": 110000,
       "__CLASS__": "Adzuna::API::Response::Job",
@@ -136,14 +136,14 @@
       "latitude": 30.272921,
       "salary_max": 358000,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTI4In0.JTqh_BdFGgc8cahbHNlGKimPIRj74q77rBJpWvaNbmg",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272928?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=BF1E42D05BD5512307E2C5C7BE87C7C4DD19884B"
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272928?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=BF1E42D05BD5512307E2C5C7BE87C7C4DD19884B"
     },
     {
       "longitude": -96.767002,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world's leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You'll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
       "salary_max": 358000,
       "latitude": 32.798895,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272942?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=CDC3823E551A121D7AB861BDD93896FD30621FB3",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272942?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=CDC3823E551A121D7AB861BDD93896FD30621FB3",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTQyIn0.QHFlhrVrTIqKmX0eKzc3rUoKhWb9sGp2W-7E17C-71E",
       "company": {
         "display_name": "IBM",
@@ -196,7 +196,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "engineering-jobs"
       },
-      "redirect_url": "https://www.adzuna.com/land/ad/5996273000?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=2EA48029ABF8D05184130E00D6F754A7AA830A96",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996273000?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=2EA48029ABF8D05184130E00D6F754A7AA830A96",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3MzAwMCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.fTayaoseYF-FuyTgGiBODoDMJJoxX5ZNcv8kOOhMJx8",
       "salary_max": 358000,
       "latitude": 30.272921,
@@ -206,7 +206,7 @@
     {
       "salary_max": 358000,
       "latitude": 32.798895,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272997?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=8239323C2CFE1FA9B06E53366A18055573D67699",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272997?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=8239323C2CFE1FA9B06E53366A18055573D67699",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTk3In0.DQxEWb8J_IojH6X8ms3-PeeEfAggtqyTRtGstDD9tQ4",
       "longitude": -96.767002,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
@@ -268,7 +268,7 @@
       "latitude": 29.7486,
       "salary_max": 110000,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODI1NTY1MyIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.XMSLzIuLWNsXlz8IuENoljyAByhJOMfNSixNWYxWPFI",
-      "redirect_url": "https://www.adzuna.com/details/5998255653?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.com/details/5998255653?utm_medium=api&utm_source=REDACTED"
     },
     {
       "category": {
@@ -295,7 +295,7 @@
       },
       "id": "5998255698",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODI1NTY5OCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.O0EUGyhXsalAIQMCXzog-29g8ZSSrWOmeJtNQ3eAPuo",
-      "redirect_url": "https://www.adzuna.com/details/5998255698?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5998255698?utm_medium=api&utm_source=REDACTED",
       "latitude": 29.7486,
       "salary_max": 110000,
       "created": "2026-12-10T14:09:15Z",
@@ -332,14 +332,14 @@
       },
       "salary_max": 350000,
       "latitude": 32.798895,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272950?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=BBE6BA6E7ADD030CDF3DEBD483ACEBDA699864EC",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272950?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=BBE6BA6E7ADD030CDF3DEBD483ACEBDA699864EC",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3Mjk1MCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.hCO99oOTmrZ6ij5cS6Fegd0BGRv1Qg3yZwvnYLenfig",
       "longitude": -96.767002,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world's leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You'll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026"
     },
     {
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3Mjg4OCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.ECSY64vqdiNOa3xs6b8pbDH6l1lgz-g3yWJU9WxMjF8",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272888?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=DA82D0F514367032F8012F02295021B95214F72A",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272888?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=DA82D0F514367032F8012F02295021B95214F72A",
       "latitude": 30.272921,
       "salary_max": 350000,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world's leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You'll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
@@ -397,7 +397,7 @@
         "__CLASS__": "Adzuna::API::Response::Company"
       },
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTI5In0.ILj6EDPkGtuoMPg8gILaMNcBkOM8NvRg_gXxqQI-R6Y",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272929?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=EC84942DE22C67116D9DBEFC765B3870B92E3AB1",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272929?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=EC84942DE22C67116D9DBEFC765B3870B92E3AB1",
       "latitude": 30.272921,
       "salary_max": 358000,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
@@ -430,7 +430,7 @@
       "title": "Confluent - Principal Engineer - AI Productivity",
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
       "longitude": -96.767002,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996273009?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=120D92F7B971A872DBFA769D78B9C632790793CC",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996273009?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=120D92F7B971A872DBFA769D78B9C632790793CC",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3MzAwOSIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.08Pcg_E2gup29DhAzedTgWWJgpSP7KEyMFOKy2iiRkw",
       "salary_max": 358000,
       "latitude": 32.798895
@@ -463,7 +463,7 @@
       "latitude": 32.798895,
       "salary_max": 299000,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTg2In0.25GdPRnl4tN0KZgtEg1tunHRHFraAf53n2jl7i2wF98",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272986?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=D0751045F091DA8EF7357088E0270AE12E888FC6",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272986?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=D0751045F091DA8EF7357088E0270AE12E888FC6",
       "longitude": -96.767002,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026"
     },
@@ -471,7 +471,7 @@
       "latitude": 30.272921,
       "salary_max": 299000,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTc0In0.SO-Kf9DcpeOyW9pmBV6QaNhkZa7rUr90hEiHW3LWESM",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
       "longitude": -97.744386,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
       "salary_is_predicted": "0",
@@ -527,13 +527,13 @@
       },
       "salary_max": 358000,
       "latitude": 32.798895,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272911?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=E1FE58522453F7C6C5E7ED54262E724BBCCB40CC",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272911?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=E1FE58522453F7C6C5E7ED54262E724BBCCB40CC",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3MjkxMSIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.eemkWLb3CGrgon36fgmlM3-TVWVvexuM-lGGaAtcBrU",
       "longitude": -96.767002,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026"
     },
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272886?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=8E424722E132EBED9731167CCA8BBFD924CD958A",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272886?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=8E424722E132EBED9731167CCA8BBFD924CD958A",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3Mjg4NiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.rD8JI-oPJrBKNtYINM7sRJZngxzSFHLxjLSi-PwSOfI",
       "salary_max": 358000,
       "latitude": 30.272921,
@@ -596,7 +596,7 @@
       "latitude": 29.5294,
       "salary_max": 122105.74,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTY3MzgyODMxIn0._rHLlg1Kxh0xCVuv8O-CH5nvcdF1gl4OAivzzRP9bH8",
-      "redirect_url": "https://www.adzuna.com/land/ad/5967382831?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=1DC77F5EAE6D5AC1AED3010CD79E7FC454B87F84"
+      "redirect_url": "https://www.adzuna.com/land/ad/5967382831?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=1DC77F5EAE6D5AC1AED3010CD79E7FC454B87F84"
     },
     {
       "longitude": -95.467924,
@@ -604,7 +604,7 @@
       "latitude": 29.7486,
       "salary_max": 105300.08,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk5NDI0NDIyIn0.cX9YtRRNgnchSaNwZoYsTBYngo9B9bDGfm1phVMcKA8",
-      "redirect_url": "https://www.adzuna.com/land/ad/5999424422?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=B16C3531059B837D4A5270D197098A2D865FC5C0",
+      "redirect_url": "https://www.adzuna.com/land/ad/5999424422?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=B16C3531059B837D4A5270D197098A2D865FC5C0",
       "category": {
         "tag": "engineering-jobs",
         "__CLASS__": "Adzuna::API::Response::Category",
@@ -635,7 +635,7 @@
     {
       "salary_max": 196799.64,
       "latitude": 32.804567,
-      "redirect_url": "https://www.adzuna.com/land/ad/5877970076?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=4083BFDEFFB84AF01B980C9555EC9D54BB7510B2",
+      "redirect_url": "https://www.adzuna.com/land/ad/5877970076?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=4083BFDEFFB84AF01B980C9555EC9D54BB7510B2",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg3Nzk3MDA3NiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.UAjBMaEZDVkNSsZayrERlC4n0Cw1lsCNreGXutF_qeE",
       "longitude": -97.210683,
       "description": "Job Description Job Description Paragon Energy Solutions\\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n \\n Paragon is seeking a Logic Design Engineer to join our Innovation team to support the future development of advanced nuclear reactor control, monitoring and safety systems. \\n Responsibilities: \\n \\n Partner with system design team to research, design and implement I&C solutions \\n Develop and implement I&C systems design hardware and logic \\n Prepare I&C design products such as logic d\u2026",
@@ -691,7 +691,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "engineering-jobs"
       },
-      "redirect_url": "https://www.adzuna.com/land/ad/5894632130?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=8C824816BD5B9C8E8506BE8AB34F17C34E765A5D",
+      "redirect_url": "https://www.adzuna.com/land/ad/5894632130?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=8C824816BD5B9C8E8506BE8AB34F17C34E765A5D",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg5NDYzMjEzMCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.2alL9YGg2eHDNAN7jisaM-du2CBaToVFg0j-RJrXSUM",
       "salary_max": 73462.95,
       "latitude": 31.236843,
@@ -702,7 +702,7 @@
       "description": "Engineering Operation Technician Join our dynamic team and become a critical guardian of technological infrastructure! As a Data Center Engineering Technician, you'll play a pivotal role in maintaining the heartbeat of mission-critical technology infrastructure, ensuring seamless operations that power global digital experiences. Your expertise will directly contribute to maintaining an extraordinary 99.999% uptime, keeping the digital world running smoothly and efficiently. Engineering Technici\u2026",
       "longitude": -102.550128,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDkzMDUwMiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.wipfn5Ye6-I_Ry_9nRzjFPFWCWLKf2laVzC5eP0s_-g",
-      "redirect_url": "https://www.adzuna.com/land/ad/5994930502?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=C4FDF552BC7682EAC01756C647C859D98CD317BD",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994930502?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=C4FDF552BC7682EAC01756C647C859D98CD317BD",
       "latitude": 32.324197,
       "salary_max": 73121.99,
       "category": {
@@ -758,7 +758,7 @@
         "display_name": "Aluminum Product Manufacturer, Fabricator and Finisher"
       },
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI2MDAyMDE4MjYxIn0.cc8YClBCcq3TSFmqIys1h6-iLKl94jDUFPQTTF95-4I",
-      "redirect_url": "https://www.adzuna.com/land/ad/6002018261?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=4DA3102FC5BFD50116C6FBCF4EE52FAC9EEF0CC0",
+      "redirect_url": "https://www.adzuna.com/land/ad/6002018261?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=4DA3102FC5BFD50116C6FBCF4EE52FAC9EEF0CC0",
       "latitude": 32.322465,
       "salary_max": 61110.22,
       "description": "Job Description Job Description About the Role We are an aluminum extrusion manufacturing plant looking for a CAD Engineer to create and manage extrusion profile drawings for architectural systems such as curtain walls, storefronts, building cladding, canopies, sunshades, and railings. You will work with our engineering team, plant floor, Die Shop, sales, and customers to turn customer specifications into manufacturable profiles and accurate, timely quotes. This is a hands-on role with a clear \u2026",
@@ -790,7 +790,7 @@
         "display_name": "IBM"
       },
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI3MjkyNCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.geCmxgejRSOnpGsPK_n_xxjOkShJdu_nliE3EzKKeXM",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272924?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=A18AE50084588ED36079498DADB5866CC11AF90C",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272924?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=A18AE50084588ED36079498DADB5866CC11AF90C",
       "latitude": 32.798895,
       "salary_max": 245000,
       "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
@@ -822,7 +822,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "engineering-jobs"
       },
-      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjcyOTQ2In0.4mMULTzuh4uFgWte345DX80Q_qc5DMRl7HwGI4rc-SI",
       "salary_max": 245000,
       "latitude": 30.272921,
@@ -832,7 +832,7 @@
     {
       "description": "Job Description Job Description OEM, Inc. is seeking a motivated Mechanical Engineer to join our engineering team. This position involves designing products, solving manufacturing challenges, improving engineering processes, and taking ownership of projects from concept through production. The ideal candidate has strong technical and problem-solving skills and is comfortable working on projects from initial design and development through prototyping, testing, and final implementation. Responsib\u2026",
       "longitude": -98.522671,
-      "redirect_url": "https://www.adzuna.com/land/ad/5982994436?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=8ABB64BC9500860441C32F7739D44C637320DF75",
+      "redirect_url": "https://www.adzuna.com/land/ad/5982994436?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=8ABB64BC9500860441C32F7739D44C637320DF75",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4Mjk5NDQzNiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.-y5nW6kGuW5fGovEoGZuMcXXoVK1lyREbEEPOey4pCw",
       "salary_max": 70902.08,
       "latitude": 29.46357,
@@ -868,7 +868,7 @@
       "latitude": 33.19357,
       "salary_max": 84703.03,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NzI3Mjg2NiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.zQHvOxT6dWIEd5GZLFKEV7ejmKnekaCcQ7Jcl9GLbZY",
-      "redirect_url": "https://www.adzuna.com/land/ad/5977272866?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=D1ED17CD2DFA7A4D857B9A27D3AA189D407DA6EC",
+      "redirect_url": "https://www.adzuna.com/land/ad/5977272866?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=D1ED17CD2DFA7A4D857B9A27D3AA189D407DA6EC",
       "category": {
         "tag": "engineering-jobs",
         "__CLASS__": "Adzuna::API::Response::Category",
@@ -903,7 +903,7 @@
       "title": "Manufacturing Engineer",
       "salary_min": 117010.86,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTgzMDMzODcyNiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.k7KF4mEIoepgtgVaZCyZ3pzeguPg-EuMCdNRpC3Ub78",
-      "redirect_url": "https://www.adzuna.com/details/5830338726?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5830338726?utm_medium=api&utm_source=REDACTED",
       "latitude": 32.8023,
       "salary_max": 117010.86,
       "category": {
@@ -961,7 +961,7 @@
       "latitude": 30.18793,
       "salary_max": 146820.36,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTg1MzI4MDk3In0.D84mITHjVKKePU7cD62ia9m3mivoUD5qxsQUTgcyKa8",
-      "redirect_url": "https://www.adzuna.com/details/5985328097?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.com/details/5985328097?utm_medium=api&utm_source=REDACTED"
     },
     {
       "category": {
@@ -993,12 +993,12 @@
       "description": "Planning Engineer Job Summary: This position will effectively manage a planning and progress control system to support the Project Manager decision-making process and allow them to complete the project according to the internal baselines and in compliance with the contractual dates and requirements. Will ensure any deviation from plans are promptly spotted and analyzed, and corrective actions are taken. Planning Engineer Responsibilities: Implement the Planning and Progress Control System requi\u2026",
       "salary_max": 72426.72,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTg0Mjc4NjI0In0.SICBPPHHAhiM3Lk3xiD_9WIGWNkg6lV7R041yLPBimE",
-      "redirect_url": "https://www.adzuna.com/details/5984278624?utm_medium=api&utm_source=84cc5ed1"
+      "redirect_url": "https://www.adzuna.com/details/5984278624?utm_medium=api&utm_source=REDACTED"
     },
     {
       "salary_max": 63916.59,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTg3MDA1MDUwMSIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.FViYyJcNtP1W1ri0SiqATj_p94fts8vax7OrpYjk1Ko",
-      "redirect_url": "https://www.adzuna.com/details/5870050501?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5870050501?utm_medium=api&utm_source=REDACTED",
       "contract_time": "full_time",
       "description": "Service Engineer Job Summary: We are seeking a highly skilled Service Engineer to join our team and drive the success of our technical and field service operations. This pivotal role offers the opportunity to work on complex electrical and mechanical systems within the marine industry, ensuring optimal performance and safety. The ideal candidate will bring extensive hands-on experience, technical expertise, and a proactive mindset to support our clients and projects effectively. If you are read\u2026",
       "salary_is_predicted": "1",
@@ -1057,7 +1057,7 @@
       "description": "Job Description Technology is the driving force behind our product. We\u2019re looking for brilliant people to join our team. Apply now!",
       "salary_max": 75312.52,
       "latitude": 30.272921,
-      "redirect_url": "https://www.adzuna.com/land/ad/5099306343?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=482AD564AB013505378C1E67580DC01361A2A6DF",
+      "redirect_url": "https://www.adzuna.com/land/ad/5099306343?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=482AD564AB013505378C1E67580DC01361A2A6DF",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTA5OTMwNjM0MyIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.3_gkz7KhttNPgDKljFcaZgUHlAF5XFH1PFT_lq5iR0k"
     },
     {
@@ -1087,13 +1087,13 @@
       "title": "We're Hiring Engineers at ZipRecruiter!",
       "description": "Job Description Technology is the driving force behind our product. We\u2019re looking for brilliant people to join our team. Apply now!",
       "longitude": -96.767002,
-      "redirect_url": "https://www.adzuna.com/land/ad/5384998026?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=D31112D9DA796A340316964572D048C69209E452",
+      "redirect_url": "https://www.adzuna.com/land/ad/5384998026?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=D31112D9DA796A340316964572D048C69209E452",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTM4NDk5ODAyNiIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.pxKA9xAIIs8tvVkOaq0ac8_315BmOFv7AmVyBuYvNxQ",
       "salary_max": 74473.66,
       "latitude": 32.798895
     },
     {
-      "redirect_url": "https://www.adzuna.com/land/ad/5931141039?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=C049A648337E763AF74D19CBCB8322BA433E8CE3",
+      "redirect_url": "https://www.adzuna.com/land/ad/5931141039?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=C049A648337E763AF74D19CBCB8322BA433E8CE3",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTMxMTQxMDM5In0.FYv0O9KWr2NR5x0P8SDu5Y3eoTZ6nXDfEH1M5SjhgHg",
       "salary_max": 57499.24,
       "latitude": 32.96613,
@@ -1153,7 +1153,7 @@
       },
       "salary_max": 67762.88,
       "latitude": 32.941236,
-      "redirect_url": "https://www.adzuna.com/land/ad/5977899503?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=E08E8EDCE8E07B996F2C8A6F554EB0CF2DF7A864",
+      "redirect_url": "https://www.adzuna.com/land/ad/5977899503?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=E08E8EDCE8E07B996F2C8A6F554EB0CF2DF7A864",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTc3ODk5NTAzIn0._6ilH7UD9hRJUU15a9mFJHT03V88-7I2mYZlIv2iy-w",
       "longitude": -97.134178,
       "description": "Job Description About the Role: \\n We are looking for existing software engineers and developers to help advance AI development. As a member of DataAnnotation's Software Engineering team, you'll be part of a growing community of over 100,000 professionals, including front-end, back-end, full-stack, machine learning, DevOps, and other software engineers who are driving real-world impact in AI development. \\n Our platform offers an engaging blend of flexibility and challenge. You'll work closely \u2026"
@@ -1162,7 +1162,7 @@
       "latitude": 29.6403,
       "salary_max": 120000,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTg0NzY2MDk4In0.y7GqansWM__y50g0esEdtOPVTie7yBCiG8BagJXLxOU",
-      "redirect_url": "https://www.adzuna.com/land/ad/5984766098?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=31D91FAC4A0B8FF6004A8C27129D2C1BE35B5E8D",
+      "redirect_url": "https://www.adzuna.com/land/ad/5984766098?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=31D91FAC4A0B8FF6004A8C27129D2C1BE35B5E8D",
       "longitude": -95.4359,
       "description": "Powell Industries, Inc., a leader in custom-engineered solutions for management and control of electrical frameworks, seeks a skilled Electrical Engineer to join our dynamic team in Houston, Texas. In this role, you will design, develop, and optimize electrical systems and solutions used in varied environments to enhance operational efficiency and safety. This position offers the opportunity to work on groundbreaking projects transforming the electrical engineering landscape. Design electrical \u2026",
       "location": {
@@ -1196,7 +1196,7 @@
       "description": "The Civil Infrastructure Engineer \u2013 Federal Facilities plans, designs, and supports construction of facility, utility, and infrastructure projects for a U.S. Space Force installation. Working on-site, this role develops and reviews drawings, specifications, cost estimates, and Statements of Work; conducts field surveys and condition assessments; analyzes data using CADD/GIS/BIM tools; applies safety and environmental standards; and provides technical recommendations to support government projec\u2026",
       "salary_max": 132000,
       "latitude": 29.425427,
-      "redirect_url": "https://www.adzuna.com/land/ad/5980667288?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=CACDAF2FA54D21D607D3452C85875C2404051A5D",
+      "redirect_url": "https://www.adzuna.com/land/ad/5980667288?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=CACDAF2FA54D21D607D3452C85875C2404051A5D",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTgwNjY3Mjg4In0.LZP2JNZREWu4bKbCIWw4-8bx2NBZmcv6DnBr22uTe6U",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -1226,7 +1226,7 @@
     },
     {
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk4NjI2MjUwIn0.oLBFsQ1xspkK_mgPMDIF-xP0TeVUh9ut8HnP5O19pmw",
-      "redirect_url": "https://www.adzuna.com/land/ad/5998626250?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=155146A40B69738CABEA8879B2AF6822EBC93DF2",
+      "redirect_url": "https://www.adzuna.com/land/ad/5998626250?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=155146A40B69738CABEA8879B2AF6822EBC93DF2",
       "latitude": 29.7486,
       "salary_max": 92755.58,
       "description": "Job Description Job Description About Momentum Power\\n Momentum Power Corporation (MPC) is developing a subsea nuclear power generation platform combining reactor technology, offshore infrastructure, and advanced energy systems. Our team is progressing the concept through engineering development, targeted verification, regulatory engagement, and deployment planning. The Opportunity\\n Own the electrical power architecture for MPC\u2019s subsea power platform, from turbine-generator interfaces and sub\u2026",
@@ -1285,7 +1285,7 @@
         "display_name": "B & H ENGINEERS INCORPORATED"
       },
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTY2NDUwNzg4In0.u39y-SIhpVnYaHrZPN8mZnkaAYx37dNnkT8BVTqeWDQ",
-      "redirect_url": "https://www.adzuna.com/land/ad/5966450788?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=89F778E1F45350A1B6F993D385E1B68489CC98A5",
+      "redirect_url": "https://www.adzuna.com/land/ad/5966450788?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=89F778E1F45350A1B6F993D385E1B68489CC98A5",
       "latitude": 32.872152,
       "salary_max": 112781.25,
       "description": "Job Description Job Description B&H Engineers, Inc. is seeking a Senior Mechanical Engineer to design and produce mechanical systems for the firm's commercial, healthcare, hospitality, and institutional projects. This is the role for a licensed engineer who has the technical work well in hand and is ready to take responsibility for whole project scopes rather than assigned tasks. The position combines hands on design production with growing ownership of schedule, coordination, and client commun\u2026",
@@ -1318,7 +1318,7 @@
       "salary_is_predicted": "1",
       "title": "LEAD MECHANICAL ENGINEER",
       "description": "Job Description Job Description Lead Mechanical Engineer Worldwide Oilfield Machine (WOM) is a globally recognized, multinational company that was established in 1980 with its headquarters based in Houston, Texas. With over 2,500 employees, the WOM group of companies is strategically located worldwide with manufacturing facilities, engineering centers, sales offices and assembly/testing workshops in Houston, Texas; Pune, India; Aberdeen, Scotland; Dubai, UAE; Seoul, South Korea; Jakarta, Indone\u2026",
-      "redirect_url": "https://www.adzuna.com/land/ad/5996806547?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=C23211CDD9A3268C63061FCCB56DEF4719E05DB5",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996806547?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=C23211CDD9A3268C63061FCCB56DEF4719E05DB5",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjgwNjU0NyIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.dxdyqHL1CIqzumU7Cn-mspT3ULOPeRQkj0Gbxh2JKS8",
       "salary_max": 117127.98
     },
@@ -1352,7 +1352,7 @@
       "description": "Job Description Job Description SUMMARY Perform, direct, and coordinate activities involved in design, analysis, fabrication, operation, application, installation, and repair of mechanical or electromechanical products and systems. ESSENTIAL DUTIES/RESPONSIBILITIES Takes a lead engineering role in all engineering aspects of projects \u2013 design, analysis, testing, and hardware/system installation. Review customer statement of work (SOW) documents, specifications, and manuals to ensure all requirem\u2026",
       "salary_max": 89667.01,
       "latitude": 29.616067,
-      "redirect_url": "https://www.adzuna.com/land/ad/5985605794?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=B176A687A530C4B69F6F2A12C965E5BFE213BE28",
+      "redirect_url": "https://www.adzuna.com/land/ad/5985605794?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=B176A687A530C4B69F6F2A12C965E5BFE213BE28",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTg1NjA1Nzk0In0.AB0IXorbpz9eG2V4t6tc0jl36Hn99LS055-Ux5Kqa0A"
     },
     {
@@ -1365,7 +1365,7 @@
       "latitude": 30.271158,
       "salary_max": 126254.34,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MjExNDE3MCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.2Vkdtb7knk_O3HXMv-inooD7zpigk2r5_MDa0k7Yv0o",
-      "redirect_url": "https://www.adzuna.com/details/5992114170?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5992114170?utm_medium=api&utm_source=REDACTED",
       "salary_is_predicted": "1",
       "location": {
         "area": [
@@ -1394,7 +1394,7 @@
       "description": "Engineering Operation Technician Night Role Join our dynamic team and become a critical guardian of technological infrastructure! As a Data Center Engineering Technician, you'll play a pivotal role in maintaining the heartbeat of mission-critical technology infrastructure, ensuring seamless operations that power global digital experiences. Your expertise will directly contribute to maintaining an extraordinary 99.999% uptime, keeping the digital world running smoothly and efficiently. Engineeri\u2026",
       "salary_max": 69230.84,
       "latitude": 32.324197,
-      "redirect_url": "https://www.adzuna.com/land/ad/5995012239?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=B09F0F339B2045A14BF7A579E3273FE858F7F620",
+      "redirect_url": "https://www.adzuna.com/land/ad/5995012239?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=B09F0F339B2045A14BF7A579E3273FE858F7F620",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NTAxMjIzOSIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.dkKOKZJt1pVupD5QDhxgc0Sqg95M2hNT9poh5b1fFIc",
       "company": {
         "__CLASS__": "Adzuna::API::Response::Company",
@@ -1425,7 +1425,7 @@
     {
       "salary_max": 56696.73,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3ODI5MTc0OCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.NTaVXInhgM88Gx3FxgH-u7Kv2rdsv1qOdAm-2hSU1Nk",
-      "redirect_url": "https://www.adzuna.com/details/5978291748?utm_medium=api&utm_source=84cc5ed1",
+      "redirect_url": "https://www.adzuna.com/details/5978291748?utm_medium=api&utm_source=REDACTED",
       "contract_time": "full_time",
       "description": "Offshore Installation Engineer Job Summary: This critical role involves contributing to installation engineering activities, coordinating interfaces with fabrication, procurement, and installation teams, and ensuring the successful execution of complex offshore projects. Candidates with experience in the installation of flexible and umbilical products will find this opportunity particularly rewarding. If you are ready to make a significant impact in offshore engineering, we encourage you to app\u2026",
       "title": "Offshore Installation Engineer",
@@ -1482,7 +1482,7 @@
       },
       "salary_max": 205113.05,
       "latitude": 33.0735,
-      "redirect_url": "https://www.adzuna.com/land/ad/5996978972?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=D9628B3D8372C1C03FBAB27F10A0A20CA59E3594",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996978972?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=D9628B3D8372C1C03FBAB27F10A0A20CA59E3594",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2OTc4OTcyIn0._cuGbe53FT4c4DFxLwYNd4XHVoBv7TAXRhfSjtNr5MM",
       "longitude": -96.8044,
       "description": "Job Description Are you looking to Optimize your life? Start your exciting path to a rewarding career today! \\n \\n We are Optimum, a leader in the fast-paced world of connectivity, and we're seeking driven and enthusiastic professionals to join our team, empower lives, fuel businesses, and drive innovation. Connectivity is no longer a luxury, but a necessity. A career at Optimum means you'll be enabling progress and enhancing lives by providing reliable, high-speed connectivity solutions that k\u2026"
@@ -1490,7 +1490,7 @@
     {
       "description": "Job Description Job Description PEMB Project Manager Job Summary: Schwob is seeking a Project Manager to lead pre-engineered metal building projects from award through completion. This role is responsible for managing budgets, schedules, procurement, subcontractors, and client relationships while supporting safe, high-quality project execution. The ideal candidate understands PEMB systems and steel erection, communicates clearly, and takes ownership of delivering projects on time and within bud\u2026",
       "longitude": -96.996093,
-      "redirect_url": "https://www.adzuna.com/land/ad/6002018391?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=CB7FA3307ACD5DCEF13E4DDD2201BF5DC19026FE",
+      "redirect_url": "https://www.adzuna.com/land/ad/6002018391?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=CB7FA3307ACD5DCEF13E4DDD2201BF5DC19026FE",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMjAxODM5MSIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.kE6hKqG3uENxtvxZMaw4nJ_h2O85b9h02T2nyBkGYCg",
       "salary_max": 87855.07,
       "latitude": 32.961876,
@@ -1523,7 +1523,7 @@
     {
       "description": "Job Description Job Description Position Overview: The Engineering Manager leads TIGERFLOW's Engineering Department, including Mechanical, Electrical, and Controls Engineering. This position provides technical and managerial leadership throughout the engineering and manufacturing process, ensuring engineering work is accurate, coordinated, properly documented, and completed according to project requirements and schedules. The Engineering Manager plans and assigns resources, establishes prioriti\u2026",
       "longitude": -96.767002,
-      "redirect_url": "https://www.adzuna.com/land/ad/6000536448?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=0D172BD9388470F64F5739F0177B376444CCF822",
+      "redirect_url": "https://www.adzuna.com/land/ad/6000536448?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=0D172BD9388470F64F5739F0177B376444CCF822",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMDUzNjQ0OCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.m_Z4CREzRsdxognMId05s5f5k1PrOh3cSdkvM3pkges",
       "salary_max": 106320.26,
       "latitude": 32.798895,
@@ -1556,7 +1556,7 @@
       "latitude": 33.060381,
       "salary_max": 59227.46,
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMTM4MDY0NCIsInMiOiJ6a2NJQmRUMjhSR3RYN3llY2lFaXB3In0.yz1fW9uaUa_EqEqsFeU3SGOCwmyQfrLUPnKp9bAlHe0",
-      "redirect_url": "https://www.adzuna.com/land/ad/6001380644?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=32CDE013A4DF3624DB9F1EA8171BB742CA10908D",
+      "redirect_url": "https://www.adzuna.com/land/ad/6001380644?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=32CDE013A4DF3624DB9F1EA8171BB742CA10908D",
       "longitude": -96.733343,
       "description": "Job Description Job Description Description: Reporting structure: \u00b7 Reports to the General Manager Overall position description: \u00b7 The Manager position is responsible for all activities associated with their assigned area. Essential functions of the Engineering Manager: \u00b7 Support manufacturing by resolving engineering, equipment, process, and component issues. Monitor daily process actions and quality activities \u00b7 Evaluate existing manufacturing processes and make recommendations for improvemen\u2026",
       "salary_is_predicted": "1",
@@ -1588,7 +1588,7 @@
     {
       "description": "Job Description Job Description At GF Hotels and Resorts, we're passionate about hospitality and driven by an enterprising spirit. As our Director of Engineering, you'll play a pivotal role in ensuring our properties function seamlessly, enhancing guest experiences, and optimizing operational efficiencies. You'll be at the heart of innovation, leading a dynamic team committed to excellence and collaboration. We prioritize your growth, offering opportunities for continuous learning and competiti\u2026",
       "longitude": -97.329199,
-      "redirect_url": "https://www.adzuna.com/land/ad/6002028867?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=C9791252AB39A95787806A5E50794C5C9D44306B",
+      "redirect_url": "https://www.adzuna.com/land/ad/6002028867?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=C9791252AB39A95787806A5E50794C5C9D44306B",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI2MDAyMDI4ODY3In0.f9Y4UgGK7S-hK3ZN9TiTYdpeJ4zqhyM1sJCER4VZ2Ds",
       "salary_max": 96327.09,
       "latitude": 32.746598,
@@ -1644,7 +1644,7 @@
         "__CLASS__": "Adzuna::API::Response::Category",
         "tag": "engineering-jobs"
       },
-      "redirect_url": "https://www.adzuna.com/land/ad/5996205592?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=84cc5ed1&v=9AF6F67A9ABAD79B3FFE9E8ABF194CFE2DC25302",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996205592?se=zkcIBdT28RGtX7yeciEipw&utm_medium=api&utm_source=REDACTED&v=9AF6F67A9ABAD79B3FFE9E8ABF194CFE2DC25302",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiemtjSUJkVDI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk2MjA1NTkyIn0.nRGaapRIXu5e-AP1OaUCR9kDITdbyGiqsZmaMTGMX3o",
       "salary_max": 70883.21,
       "latitude": 29.46357,

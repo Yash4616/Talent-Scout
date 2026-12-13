@@ -11,8 +11,10 @@ APP = str(Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py")
 
 
 def test_app_renders_and_reports_missing_keys(monkeypatch, tmp_path):
+    # run where no .env exists, so the developer's real keys can't leak into the test
+    monkeypatch.chdir(tmp_path)
     for key in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "GROQ_API_KEY"):
-        monkeypatch.setenv(key, "")
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("CHECKPOINT_DB", str(tmp_path / "cp.sqlite"))
     monkeypatch.setenv("STORE_DB", str(tmp_path / "st.sqlite"))
     monkeypatch.setenv("CACHE_DIR", str(tmp_path / "cache"))

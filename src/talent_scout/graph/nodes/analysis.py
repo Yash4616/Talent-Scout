@@ -11,7 +11,9 @@ compute_stats / build_insights -> pure code
 from __future__ import annotations
 
 import hashlib
+import re
 import time
+from collections.abc import Callable
 from typing import Any
 
 from langgraph.runtime import Runtime
@@ -26,7 +28,7 @@ from talent_scout.analysis.text import contains_verbatim
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import BatchTask, ScoutState
-from talent_scout.llm.router import StructuredOutputError
+from talent_scout.llm.router import PAST_TIME_LIMIT, StructuredOutputError
 from talent_scout.prompts.analysis import (
     EXTRACT_SYSTEM,
     extract_messages,
@@ -160,6 +162,17 @@ def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction
 
 OUTAGE_PAUSE_S = 8.0  # one pause before retrying a batch that failed only on the network
 
+# Wording of postings left unanalysed because the run's time limit had passed; the run notes
+# total them (time_limit_summary), so keep "<n> " + this text in every such failure line.
+TIME_LIMIT_SKIP = "postings not analysed because the run's time limit was reached"
+_TIME_LIMIT_SKIP_RE = re.compile(rf"(\d+) {re.escape(TIME_LIMIT_SKIP)}")
+
+
+def _out_of_time(time_left: Callable[[], float | None] | None, need_s: float = 0.0) -> bool:
+    """True when the run's time limit leaves no more than `need_s` seconds."""
+    left = time_left() if time_left is not None else None
+    return left is not None and left <= need_s
+
 
 def _extract(
     postings: list[Posting],
@@ -167,13 +180,14 @@ def _extract(
     depth: int = 0,
     pause_s: float = OUTAGE_PAUSE_S,
     retried: bool = False,
+    time_left: Callable[[], float | None] | None = None,
 ) -> tuple[list[PostingExtraction], list[str], list[str]]:
     """Returns (extractions, models, failures).
 
     A batch that failed only because no provider could be reached is retried once after a
     short pause (a live run lost 17 postings to a brief network outage). A batch that failed
     on its content is split in half once (oversized outputs are the usual cause) before being
-    reported as failed.
+    reported as failed. Neither second try is made once the run's time limit has passed.
     """
     try:
         res = llm.structured(
@@ -181,22 +195,55 @@ def _extract(
         )
         return res.value.items, [res.model], []
     except StructuredOutputError as exc:
-        if not retried and getattr(exc, "transient", False):
+        # Past (or within a second of) the limit, or the router failed fast rather than wait for
+        # token budget past it: no retry and no split, and the line counts as a time-limit skip.
+        if PAST_TIME_LIMIT in str(exc) or _out_of_time(time_left, 1.0):
+            return (
+                [],
+                [],
+                [
+                    f"{len(postings)} {TIME_LIMIT_SKIP} (their LLM call failed and was not "
+                    f"retried: {str(exc)[:160]})"
+                ],
+            )
+        if (
+            not retried
+            and getattr(exc, "transient", False)
+            and not _out_of_time(time_left, pause_s)
+        ):
             time.sleep(pause_s)
-            return _extract(postings, llm, depth, pause_s, retried=True)
+            return _extract(postings, llm, depth, pause_s, True, time_left)
         if depth == 0 and len(postings) >= 4:
             mid = len(postings) // 2
-            a = _extract(postings[:mid], llm, 1, pause_s, retried=True)
-            b = _extract(postings[mid:], llm, 1, pause_s, retried=True)
-            if not a[0] and not b[0]:  # both halves failed: one line, not two
+            a = _extract(postings[:mid], llm, 1, pause_s, True, time_left)
+            b = _extract(postings[mid:], llm, 1, pause_s, True, time_left)
+            halves = a[2] + b[2]
+            # both halves failed: one line, not two (unless the time limit stopped one: those
+            # lines keep their own counts for the run notes' total)
+            if (
+                not a[0]
+                and not b[0]
+                and a[2]
+                and not any(_TIME_LIMIT_SKIP_RE.search(f) for f in halves)
+            ):
                 return [], [], [f"{len(postings)} postings not analysed: {a[2][0][:160]}"]
             return a[0] + b[0], a[1] + b[1], a[2] + b[2]
         return [], [], [f"{len(postings)} postings not analysed: {str(exc)[:160]}"]
 
 
 def analyse_batch(task: BatchTask, runtime: Runtime[ScoutContext]) -> dict:
+    ctx = runtime.context
+    if ctx.over_time_limit():
+        # Don't queue behind rate-limited providers past the limit: record the batch as not
+        # analysed (finished batches are kept) and let the run go on to a brief.
+        return {
+            "batch_failures": [
+                f"batch {task['batch_id']}: {len(task['postings'])} {TIME_LIMIT_SKIP} "
+                "before their analysis started"
+            ]
+        }
     by_id = {p.id: p for p in task["postings"]}
-    items, models, failures = _extract(task["postings"], runtime.context.llm)
+    items, models, failures = _extract(task["postings"], ctx.llm, time_left=ctx.time_left)
     out: dict[str, PostingExtraction] = {}
     drops = 0
     for item in items:
@@ -218,7 +265,26 @@ def analyse_batch(task: BatchTask, runtime: Runtime[ScoutContext]) -> dict:
     }
 
 
+def time_limit_summary(state: ScoutState, runtime: Runtime[ScoutContext]) -> list[str]:
+    """One run-notes line totalling the postings whose batches the time limit skipped."""
+    skipped = sum(
+        int(m.group(1))
+        for f in state.get("batch_failures") or []
+        if (m := _TIME_LIMIT_SKIP_RE.search(f))
+    )
+    if not skipped:
+        return []
+    limit = runtime.context.run_time_limit_s or 0
+    return [
+        f"{skipped} of {len(state.get('analysis_ids') or [])} postings selected for analysis "
+        f"were not analysed because the run's time limit ({limit:.0f} s of active time, "
+        "pauses excluded) was reached. Skills, work mode and pay read from posting text "
+        "cover only the postings that were analysed."
+    ]
+
+
 def canonicalize_skills(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
+    timing_warnings = time_limit_summary(state, runtime)
     extractions = [
         e
         for i, e in (state.get("extractions") or {}).items()
@@ -226,9 +292,20 @@ def canonicalize_skills(state: ScoutState, runtime: Runtime[ScoutContext]) -> di
     ]
     unknown = unknown_skill_strings(extractions)
     if not unknown:
-        return {"skill_map": {}}
+        return {"skill_map": {}, "warnings": timing_warnings}
+    if runtime.context.over_time_limit():
+        # No LLM merge past the limit: the alias table still merges the variants it knows, and
+        # the rest are counted as written (spacing variants grouped), as when the LLM fails.
+        return {
+            "skill_map": {},
+            "warnings": [
+                *timing_warnings,
+                f"Skill-name merging LLM skipped for {len(unknown)} names because the run's "
+                "time limit was reached; counted them as written (known aliases still merged).",
+            ],
+        }
     mapping: dict[str, str] = {}
-    models, warnings = [], []
+    models, warnings = [], list(timing_warnings)
     for start in range(0, len(unknown), 150):
         chunk = unknown[start : start + 150]
         allowed = {skill_key(s) for s in chunk}
@@ -277,6 +354,7 @@ def compute_stats(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     stats = compute_market_stats(
         relevant=relevant,
         analysed_ids=state.get("analysis_ids") or [],
+        fetch_log=state.get("fetch_log") or [],
         extractions=state.get("extractions") or {},
         skill_map=state.get("skill_map") or {},
         role=resolved.role,

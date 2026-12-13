@@ -19,10 +19,10 @@ _TEMPLATE = """\
 
 ## Insights
 
-| # | Finding | Confidence | Postings |
+| # | Finding | Confidence | Supporting postings |
 |---|---|---|---|
 {% for i in b.insights -%}
-| {{ loop.index }} | {{ i.text | cell }} | **{{ i.confidence.value }}**: {{ i.confidence_reason | cell }} | {{ i.n_postings }} |
+| {{ loop.index }} | {{ i.text | cell }} | **{{ i.confidence.value }}**: {{ i.confidence_reason | cell }} | {{ i.supporting_total }} |
 {% endfor %}
 ## Recommendations
 

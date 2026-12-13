@@ -113,6 +113,9 @@ class QAPair(BaseModel):
     question_id: str
     question: str
     answer: str
+    field: str = Field(
+        default="", description="What the question asked about (role, location, ...)"
+    )
     assumed: bool = Field(
         default=False, description="True when the answer is a default the agent assumed"
     )

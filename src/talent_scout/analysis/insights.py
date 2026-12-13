@@ -1,6 +1,9 @@
 """Turn MarketStats into evidence-backed insights with rule-based confidence tags.
 
 Each insight carries display-ready `facts`: the only numbers the brief writer may cite.
+For every insight, `n_postings` is the base a share is measured over and `supporting_total` /
+`supporting_posting_ids` are the postings that show the finding itself (for "SQL in 9 of 242":
+242 and the 9 postings naming SQL).
 """
 
 from __future__ import annotations
@@ -57,17 +60,32 @@ def build_insights(
         f"{d.unique_employers} employers in the last {d.window_days} days "
         f"(about {per_week} per week)."
     )
-    if d.estimated_relevant_total is not None and d.adzuna_reported_total:
+    # The estimate is printed only when it rests on one search scope (aggregate.market_basis);
+    # otherwise the text gives the sample alone and the confidence detail says why.
+    if (
+        d.estimated_relevant_total is not None
+        and d.estimated_per_week is not None
+        and d.adzuna_reported_total
+    ):
         facts["adzuna_reported_total"] = f"{d.adzuna_reported_total:,}"
         facts["estimated_relevant_total"] = f"{d.estimated_relevant_total:,}"
         facts["estimated_per_week"] = f"{d.estimated_per_week:.0f}"
+        est_days = d.estimate_window_days or d.window_days
+        over = ""
+        if est_days != d.window_days:  # say which window the weekly figure is over
+            facts["estimate_window_days"] = str(est_days)
+            over = f" over the {est_days} days that search covered"
         text = (
             f"{d.relevant_postings} relevant {role} postings were analysed in {location} from "
             f"{d.unique_employers} employers over the last {d.window_days} days. Adzuna reports "
             f"{d.adzuna_reported_total:,} matching postings for this search; scaled by the "
             f"relevance rate seen here, that is roughly {d.estimated_relevant_total:,} relevant "
-            f"postings (about {d.estimated_per_week:.0f} per week), an estimate rather than a count."
+            f"postings (about {d.estimated_per_week:.0f} per week{over}), an estimate rather "
+            f"than a count."
         )
+    demand_why = demand_conf[1]
+    if d.market_estimate_note:
+        demand_why = f"{demand_why}; {d.market_estimate_note}"
     out.append(
         Insight(
             id="demand_volume",
@@ -76,17 +94,25 @@ def build_insights(
             default_text=text,
             n_postings=d.relevant_postings,
             confidence=demand_conf[0],
-            confidence_reason=demand_conf[1],
+            confidence_reason=demand_why,
             supporting_posting_ids=ids_sample,
             supporting_total=d.relevant_postings,
         )
     )
 
-    # 2. Recency
-    dated = d.relevant_postings - d.undated
-    if dated:
-        conf, why = proportion_confidence(d.posted_last_7d, dated)
-        share = d.posted_last_7d / dated
+    # 2. Recency, over a fixed basis (the last 30 days, or the window if shorter) so a widened
+    # search window does not lower the share by adding older postings to the base. Not given
+    # for a basis of 7 days or less: every posting in it is from the last 7 days.
+    base = d.freshness_base
+    if d.freshness_measurable:
+        basis = d.freshness_days
+        conf, why = proportion_confidence(d.posted_last_7d, base)
+        share = d.posted_last_7d / base
+        median = f"{d.median_age_days:.0f}" if d.median_age_days is not None else None
+        lead = (
+            f"Of the {base} postings from the last {basis} days, {fmt_pct(share)} "
+            f"({d.posted_last_7d}) were posted in the last 7 days"
+        )
         out.append(
             Insight(
                 id="demand_recency",
@@ -94,21 +120,20 @@ def build_insights(
                 facts={
                     "posted_last_7d": str(d.posted_last_7d),
                     "share_last_7d": fmt_pct(share),
-                    "dated_postings": str(dated),
-                    "median_age_days": f"{d.median_age_days:.0f}" if d.median_age_days else "n/a",
+                    "dated_postings": str(base),
+                    "basis_days": str(basis),
+                    "median_age_days": median or "n/a",
                 },
                 default_text=(
-                    f"{fmt_pct(share)} of postings ({d.posted_last_7d} of {dated}) were posted in the "
-                    f"last 7 days; the median posting is "
-                    f"{d.median_age_days:.0f} days old."
-                    if d.median_age_days is not None
-                    else f"{fmt_pct(share)} of postings were posted in the last 7 days."
+                    f"{lead}; the median one is {median} days old."
+                    if median is not None
+                    else f"{lead}."
                 ),
-                n_postings=dated,
+                n_postings=base,
                 confidence=conf,
-                confidence_reason=why,
-                supporting_posting_ids=ids_sample,
-                supporting_total=dated,
+                confidence_reason=f"{why}; basis: postings from the last {basis} days",
+                supporting_posting_ids=d.recent_posting_ids[:MAX_IDS],
+                supporting_total=d.posted_last_7d,
             )
         )
 
@@ -133,8 +158,8 @@ def build_insights(
                 n_postings=known,
                 confidence=conf,
                 confidence_reason=why,
-                supporting_posting_ids=ids_sample,
-                supporting_total=known,
+                supporting_posting_ids=d.top5_posting_ids[:MAX_IDS],
+                supporting_total=d.top5_postings,
             )
         )
 
@@ -188,8 +213,9 @@ def build_insights(
                 n_postings=s.analysed_postings,
                 confidence=conf,
                 confidence_reason=why,
+                # ids: postings whose pay was usable (a subset of those stating pay)
                 supporting_posting_ids=sorted(o.posting_id for o in s.observations)[:MAX_IDS],
-                supporting_total=s.disclosed_postings,
+                supporting_total=stated,
             )
         )
 

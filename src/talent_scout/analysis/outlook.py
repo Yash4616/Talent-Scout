@@ -48,12 +48,17 @@ def assess_outlook(
             f"hold {top5:.0%}): +1"
         )
 
-    dated = d.relevant_postings - d.undated
-    if dated:
-        fresh = d.posted_last_7d / dated
+    # over the fixed freshness basis, so a broadened (wider) window does not lower the share;
+    # no signal over a basis of 7 days or less, where the share is 100% by construction
+    base = d.freshness_base
+    if d.freshness_measurable:
+        fresh = d.posted_last_7d / base
         if fresh >= T.OUTLOOK_FRESH_SHARE:
             points += 1
-            signals.append(f"{fresh:.0%} of postings are from the last 7 days: +1")
+            signals.append(
+                f"{fresh:.0%} of postings from the last {d.freshness_days} days were "
+                "posted in the last 7 days: +1"
+            )
 
     if seniority in (Seniority.SENIOR, Seniority.LEAD, Seniority.EXECUTIVE):
         points += 1

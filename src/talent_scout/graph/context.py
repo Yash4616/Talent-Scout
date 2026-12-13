@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol
 
+from talent_scout.config import RUN_TIME_LIMIT_S
 from talent_scout.infra.cache import NullCache, SqliteKV
 from talent_scout.infra.fx import get_rate
 from talent_scout.infra.timing import RunTimer
@@ -46,3 +47,16 @@ class ScoutContext:
     now: Callable[[], datetime] = _utcnow
     review_plan: bool | None = None  # per-run override of the stored preference
     timer: RunTimer = field(default_factory=RunTimer)  # fed by the session from task events
+    # Active seconds (pauses excluded, earlier segments included) before the run stops starting
+    # LLM work; None or 0 means no limit.
+    run_time_limit_s: float | None = RUN_TIME_LIMIT_S
+
+    def time_left(self) -> float | None:
+        """Seconds of the run's time limit left (negative once passed); None without a limit."""
+        if not self.run_time_limit_s or self.run_time_limit_s <= 0:
+            return None
+        return self.run_time_limit_s - self.timer.active()
+
+    def over_time_limit(self) -> bool:
+        left = self.time_left()
+        return left is not None and left <= 0

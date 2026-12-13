@@ -90,7 +90,25 @@ def _payload(state: ScoutState) -> dict:
     }
 
 
+TIME_LIMIT_ERROR = "run time limit was reached"
+
+
 def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
+    if runtime.context.over_time_limit():
+        # Past the limit, don't wait on the LLM: validate_brief passes the error on and the
+        # router goes to template_brief, which is correct by construction. brief_errors is
+        # replaced, not added to, so a rejected first draft's errors are kept after this one.
+        limit = runtime.context.run_time_limit_s or 0
+        earlier = state.get("brief_errors") or []
+        when = "rewritten" if earlier else "written"
+        return {
+            "narrative": None,
+            "brief_attempts": T.MAX_BRIEF_ATTEMPTS,
+            "brief_errors": [
+                f"{TIME_LIMIT_ERROR} ({limit:.0f} s of active time) before the brief was {when}",
+                *earlier,
+            ],
+        }
     attempts = state.get("brief_attempts", 0) + 1
     feedback = state.get("brief_errors") if attempts > 1 else None
     try:
@@ -242,14 +260,17 @@ def template_brief(state: ScoutState) -> dict:
         suggested_title=titles[0],
         lead_skills=skills[:5],
     )
-    return {
-        "narrative": narrative,
-        "brief_generation": "template",
-        "warnings": [
+    errors = state.get("brief_errors") or []
+    if errors and errors[0].startswith(TIME_LIMIT_ERROR):  # write_brief skipped the LLM
+        why = f"The brief text uses the deterministic template because the {errors[0]}."
+        if errors[1:]:  # a first draft was written and rejected before the limit passed
+            why += f" The earlier LLM draft failed validation: {'; '.join(errors[1:])[:300]}"
+    else:
+        why = (
             "The brief text uses the deterministic template because the LLM draft "
-            f"failed validation: {'; '.join(state.get('brief_errors') or [])[:300]}"
-        ],
-    }
+            f"failed validation: {'; '.join(errors)[:300]}"
+        )
+    return {"narrative": narrative, "brief_generation": "template", "warnings": [why]}
 
 
 def _salary_band(state: ScoutState) -> tuple[SalaryBand | None, str]:

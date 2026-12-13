@@ -161,7 +161,8 @@ mostly waiting on rate limits. What keeps it fast:
 | Low reasoning effort for bulk calls | `EXTRACTION_REASONING_EFFORT=low` | gpt-oss spends fewer hidden reasoning tokens on extraction and relevance |
 | Shared limits | `session.build_app` | One router and one jobs client per process, so token budgets, circuit breakers and caches cover every run and every UI user |
 | Caches (SQLite, `data/cache`) | Adzuna pages (6 h); per-posting extractions, keyed by the posting text and a hash of the extraction prompt; structured LLM answers (24 h, keyed by schema, model chain and the full messages). Changing one prompt invalidates only that prompt's answers | Re-running a request, e.g. in a demo, reuses earlier work. Evals run uncached |
-| Time by stage | `infra/timing.py` | Measured from LangGraph task events and shown in the run notes and the UI |
+| Time by stage | `infra/timing.py` | Measured from LangGraph task events and shown in the run notes and the UI. Saved per run, so it covers the whole run across pauses and restarts; time waiting for the user is excluded |
+| Run time limit | `RUN_TIME_LIMIT_S` (300 s of active time) | Past the limit, batches not yet started are skipped and counted in the run notes, token-budget waits stop, and the brief uses the verified template. Time waiting for the user does not count; 0 turns the limit off |
 
 ## Thresholds
 
@@ -175,11 +176,15 @@ All thresholds live in `config.py` (`Thresholds`).
 | Confidence: demand | High if at least 30 relevant postings were found without broadening. Medium if that needed broadening. Low if still below 30 | Broadening means local demand is thin |
 | Hiring outlook | Points rubric: posting volume per week, employer breadth, freshness, seniority, broadening. *PROVISIONAL cut-offs* | See the limitations below |
 | Salary band shown | Only with ≥ 5 disclosed salaries | Fewer is anecdote, not a band |
+| Freshness share | Share of postings from the last 30 days that were posted in the last 7. Skipped when the search window is 7 days or less | A widened 60-day search would otherwise make the market look staler |
+| Market-size estimate | Adzuna's total for the search, scaled by the relevance rate seen in the sample. Shown only when every search that returned postings shared one area, radius and window | Totals from different scopes can't be combined honestly |
 
 ## Configuration
 
 - **Model ids** (`PRIMARY_MODEL`, `EXTRACTION_MODEL`, `OPENROUTER_MODEL`, `NVIDIA_MODEL`) and
   the structured-output method are set in `.env`.
+- **Run time limit:** `RUN_TIME_LIMIT_S` in `.env` (default 300 seconds of active time; 0 turns
+  it off).
 - **Phase 0 model check:** `scripts/probe_models.py` tests which models actually support tool
   calling and structured output on each provider. Run it before choosing.
 - **Adzuna response check:** `scripts/probe_adzuna.py` saves real Adzuna responses as fixtures
@@ -215,7 +220,9 @@ tests/           unit/ (analysis, client, router) · graph/ (end-to-end with scr
 - **Free-tier limits.** Groq's free tier allows 8,000 tokens per minute per model (from its
   response headers). Analysing hundreds of postings is slow unless fallback providers are
   configured; caches make re-runs cheap.
-- **Grounding checks digits, not words.** "Roughly two-thirds" in prose is not checked.
+- **Grounding checks numbers and common fraction words.** Digits must match a computed stat,
+  and words such as "a third" or "one in four" must be within 5 points of a computed share.
+  Looser wording ("most", "many") is not checked.
 
 ## Security
 

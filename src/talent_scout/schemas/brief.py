@@ -109,7 +109,7 @@ class RunNotes(BaseModel):
     generated_at: datetime
     seconds_by_stage: dict[str, float] = Field(
         default_factory=dict,
-        description="Wall-clock seconds per pipeline stage in this process (pauses excluded)",
+        description="Wall-clock seconds per pipeline stage over the whole run, across pauses and restarts (time waiting for a human excluded)",
     )
 
 

@@ -18,6 +18,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # working directory (read second) still overrides it.
 PROJECT_ENV = Path(__file__).resolve().parents[2] / ".env"
 
+# Run-level time limit, in seconds of ACTIVE run time (time spent waiting for a human at a pause
+# is not counted). Measured runs take 100-180 s (docs/AUDIT_2026-12-13.md, H1); past the limit,
+# batches not yet sent to the LLM are skipped and reported, and the brief text comes from the
+# deterministic template, so a run stuck behind rate-limited providers still ends with a brief.
+# Override with RUN_TIME_LIMIT_S in .env; 0 disables it.
+RUN_TIME_LIMIT_S = 300.0
+
 
 class Settings(BaseSettings):
     # env_ignore_empty: a blank `PRIMARY_MODEL=` line copied from .env.example keeps the default
@@ -67,6 +74,8 @@ class Settings(BaseSettings):
     # Structured LLM answers are cached by (prompt, schema, model chain): an identical re-run,
     # e.g. a demo of a request already tried, reuses them. 0 disables.
     llm_cache_ttl_s: int = 24 * 3600
+    # Active seconds a run may take before it stops starting LLM work (see RUN_TIME_LIMIT_S)
+    run_time_limit_s: float = RUN_TIME_LIMIT_S
 
     # Where the graph keeps checkpoints and long-term memory
     checkpoint_db: str = "data/checkpoints.sqlite"

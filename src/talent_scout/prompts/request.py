@@ -15,6 +15,8 @@ Record exactly what the user stated. Do not interpret, improve or guess.
 Field rules:
 - role: the job role as written, tidied (e.g. "data analyst" -> "Data Analyst"). Never change the
   occupation or add a specialisation the user did not state ("Engineer" stays "Engineer").
+  If the request names no job role at all ("jobs in Texas", "hiring in Bangalore", "Texas", or
+  text that is not a hiring request), set role to "none". Never pick a role for the user.
 - location_text: the location exactly as written, or null.
 - city / region / country: fill only what is stated or certain.
   * "Bangalore" -> city "Bangalore", region "Karnataka", country "in" (the city is unique).
@@ -76,6 +78,8 @@ Rules:
 - A vague or empty answer changes nothing for that field.
 - Keep every field the answers don't touch exactly as it was.
 - If an answer states a currency, seniority or work mode, set that field.
+- role "none" means the user has not named a job role yet. Set role only from an answer that
+  names one; otherwise keep "none". Never pick a role for the user.
 - Never invent details the user did not give.
 """
 

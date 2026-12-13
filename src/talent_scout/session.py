@@ -6,6 +6,7 @@ The CLI and the Streamlit UI both use this, so pause and resume behave identical
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,8 +19,10 @@ from talent_scout.config import Settings, get_settings
 from talent_scout.graph.builder import build_graph, sqlite_persistence
 from talent_scout.graph.context import ScoutContext
 from talent_scout.infra.cache import SqliteKV
-from talent_scout.llm.router import LLMRouter
+from talent_scout.llm.router import LLMRouter, run_time_budget
 from talent_scout.tools.adzuna import AdzunaClient
+
+log = logging.getLogger(__name__)
 
 NODE_LABELS = {
     "load_prefs": "Loading saved preferences",
@@ -88,9 +91,15 @@ def build_app(settings: Settings | None = None):
             jobs=jobs,
             cache=cache,
             review_plan=review_plan,
+            run_time_limit_s=s.run_time_limit_s,
         )
 
     return graph, context
+
+
+# Cache namespace for each thread's time totals so far, keyed by thread id: a run paused for a
+# human is resumed by a new session (each Streamlit rerun, or a CLI --thread in a new process).
+TIMING_NS = "run-timing"
 
 
 class ScoutSession:
@@ -99,6 +108,15 @@ class ScoutSession:
         self.context = context
         self.thread_id = thread_id or str(uuid.uuid4())
         self.config = {"configurable": {"thread_id": self.thread_id}, "recursion_limit": 100}
+        # Time by stage and the active time behind the run's time limit cover the whole run:
+        # start from what earlier segments of this thread saved. Loaded once per session, and
+        # this session's own drives add to it in memory, so nothing is counted twice.
+        try:
+            saved = self.context.cache.get(TIMING_NS, self.thread_id)
+        except Exception as exc:  # an unreadable entry only loses earlier segments' figures
+            log.warning("could not load run timing for thread %s: %s", self.thread_id, exc)
+            saved = None
+        self.context.timer.restore(saved)
 
     def start(
         self,
@@ -112,6 +130,10 @@ class ScoutSession:
             raise ValueError(
                 f"thread {self.thread_id} already holds a run; resume it or start a new thread"
             )
+        # A new run: totals saved under a reused thread id (e.g. after the checkpoint database
+        # was deleted) belong to an older run, so start from zero and overwrite them.
+        self.context.timer.restore(None)
+        self._save_timing()
         return self._drive({"raw_request": raw_request, "user_id": user_id}, on_event)
 
     def resume(self, value: Any, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
@@ -125,16 +147,32 @@ class ScoutSession:
         return self._result()
 
     def _drive(self, payload: Any, on_event) -> RunResult:
-        for mode, chunk in self.graph.stream(
-            payload, self.config, context=self.context, stream_mode=["updates", "tasks"]
-        ):
-            if mode == "tasks":
-                self.context.timer.on_task_event(chunk)
-                continue
-            for node, update in chunk.items():
-                if node != "__interrupt__" and on_event:
-                    on_event(node, update or {})
+        timer = self.context.timer
+        timer.begin()  # active time runs only while the graph is driven, never during a pause
+        try:
+            # LLM calls in this drive never wait for token budget past the run's time limit
+            with run_time_budget(self.context.time_left):
+                for mode, chunk in self.graph.stream(
+                    payload, self.config, context=self.context, stream_mode=["updates", "tasks"]
+                ):
+                    if mode == "tasks":
+                        timer.on_task_event(chunk)
+                        continue
+                    for node, update in chunk.items():
+                        if node != "__interrupt__" and on_event:
+                            on_event(node, update or {})
+        finally:
+            timer.end()
+            self._save_timing()
         return self._result()
+
+    def _save_timing(self) -> None:
+        """Save the run's time totals so far (carried plus this session's), for the next
+        session on this thread. Overwrites: the totals already include the earlier segments."""
+        try:
+            self.context.cache.set(TIMING_NS, self.thread_id, self.context.timer.snapshot())
+        except Exception as exc:  # timing is a report, never a reason to fail a run
+            log.warning("could not save run timing for thread %s: %s", self.thread_id, exc)
 
     def _result(self) -> RunResult:
         snap = self.graph.get_state(self.config)

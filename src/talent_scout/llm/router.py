@@ -17,6 +17,9 @@ import json
 import logging
 import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypeVar
 
@@ -121,6 +124,44 @@ OUTPUT_RESERVE_TOKENS = 1500
 SPILLOVER_WAIT_S = 3.0
 LAST_PROVIDER_WAIT_S = 120.0
 
+# The current run's time left, as a function read when a call would wait for token budget. The
+# router is shared by every run in the process, so this per-run value is never stored on it: the
+# session sets it in a context variable around each drive of the graph (LangGraph copies the
+# context into its worker threads), and a call never waits past the run's time limit.
+_TIME_LEFT: ContextVar[Callable[[], float | None] | None] = ContextVar(
+    "talent_scout_llm_time_left", default=None
+)
+
+
+@contextmanager
+def run_time_budget(time_left: Callable[[], float | None] | None) -> Iterator[None]:
+    """Within this block, waits for token budget are capped at `time_left()` seconds."""
+    token = _TIME_LEFT.set(time_left)
+    try:
+        yield
+    finally:
+        _TIME_LEFT.reset(token)
+
+
+def _capped_wait(wait: float) -> tuple[float, bool]:
+    """(the wait allowed, whether the run's time limit cut it short)."""
+    time_left = _TIME_LEFT.get()
+    left = time_left() if time_left is not None else None
+    if left is None or left >= wait:
+        return wait, False
+    return max(0.0, left), True
+
+
+# In the error of a call that failed fast rather than wait past the run's time limit; callers
+# look for it to report the failure as a time-limit skip.
+PAST_TIME_LIMIT = "not waiting past the run time limit"
+
+
+def _budget_full(provider: Provider, capped: bool) -> str:
+    if capped:
+        return f"{provider.label}: tokens-per-minute budget full; {PAST_TIME_LIMIT}"
+    return f"{provider.label}: tokens-per-minute budget full"
+
 
 def _estimate_tokens(messages: list[BaseMessage], extra: Any = None) -> int:
     chars = sum(len(str(m.content)) for m in messages)
@@ -212,14 +253,17 @@ class LLMRouter:
                 attempts += 1
                 handle = None
                 if provider.tpm is not None:
-                    # wait longer when there is no other provider to fall back to
-                    wait = LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
+                    # wait longer when there is no other provider to fall back to, but never
+                    # past the run's time limit
+                    wait, capped = _capped_wait(
+                        LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
+                    )
                     handle = provider.tpm.acquire(
                         _estimate_tokens(convo, schema.model_json_schema()), max_wait=wait
                     )
                     if handle is None:
-                        errors.append(f"{provider.label}: tokens-per-minute budget full")
-                        transport_only = False
+                        errors.append(_budget_full(provider, capped))
+                        transport_only = False  # waiting and retrying would pass the limit
                         break
                 try:
                     out = runnable.invoke(convo)
@@ -259,12 +303,14 @@ class LLMRouter:
         for pos, provider in enumerate(live):
             handle = None
             if provider.tpm is not None:
-                wait = LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
+                wait, capped = _capped_wait(
+                    LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
+                )
                 handle = provider.tpm.acquire(
                     _estimate_tokens(messages, [t.args for t in tools]), max_wait=wait
                 )
                 if handle is None:
-                    errors.append(f"{provider.label}: tokens-per-minute budget full")
+                    errors.append(_budget_full(provider, capped))
                     continue
             try:
                 msg = provider.model.bind_tools(tools).invoke(messages)

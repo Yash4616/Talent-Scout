@@ -217,10 +217,20 @@ if result.status == "needs_input":
     payload = result.interrupt
     if payload["type"] == "clarify":
         st.subheader("A few questions before searching")
-        st.write(
-            f"Your request, **{payload['request']}**, can be read more than one way. "
-            "Pick an answer, or type your own to override it."
+        needs_role = any(
+            q.get("field") == "role" and not q.get("default_assumption")
+            for q in payload["questions"]
         )
+        if needs_role:
+            st.write(
+                "Which job should the brief cover? The request doesn't name a role, and the "
+                "agent won't guess one. Pick one, or type your own."
+            )
+        else:
+            st.write(
+                f"Your request, **{payload['request']}**, can be read more than one way. "
+                "Pick an answer, or type your own to override it."
+            )
         with st.form("clarify"):
             answers = {}
             for q in payload["questions"]:
@@ -235,6 +245,9 @@ if result.status == "needs_input":
                         "Choose",
                         q["options"],
                         key=f"c_{q['id']}",
+                        # No preselection when there is nothing safe to assume (a missing role),
+                        # so clicking Continue can't silently pick the first suggestion.
+                        index=0 if q.get("default_assumption") else None,
                         horizontal=True,
                         label_visibility="collapsed",
                     )
@@ -245,7 +258,7 @@ if result.status == "needs_input":
                     "Or type your own answer" if q["options"] else "Your answer",
                     key=f"o_{q['id']}",
                 )
-                answers[q["id"]] = typed.strip() or choice
+                answers[q["id"]] = typed.strip() or (choice or "")
             if st.form_submit_button("Continue", type="primary"):
                 st.session_state["result"] = _run(session.resume, answers)
                 st.rerun()

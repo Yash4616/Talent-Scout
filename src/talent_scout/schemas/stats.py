@@ -72,6 +72,11 @@ class SalaryStats(BaseModel):
     disclosed_postings: int = Field(
         description="Postings with employer-disclosed pay used in stats"
     )
+    pay_stated_postings: int = Field(
+        default=0,
+        description="Postings that state pay at all, including figures later removed as "
+        "outliers or unusable; the numerator of disclosure_share",
+    )
     disclosure_share: float | None
     predicted_excluded: int = Field(
         description="Adzuna-estimated salaries, excluded as not disclosed"
@@ -145,3 +150,4 @@ class OutlookAssessment(BaseModel):
     points: int
     signals: list[str]
     confidence: Confidence
+    sufficient_data: bool = True  # False: too few relevant postings for the label to mean much

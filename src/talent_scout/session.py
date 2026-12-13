@@ -47,7 +47,9 @@ NODE_LABELS = {
     "save_prefs": "Saving preferences",
 }
 
-Status = Literal["needs_input", "done", "aborted", "cancelled"]
+# incomplete: the run stopped between steps (process killed, page refreshed while working); it can
+# be continued from its last checkpoint with ScoutSession.continue_run().
+Status = Literal["needs_input", "done", "aborted", "cancelled", "incomplete"]
 
 
 @dataclass
@@ -74,11 +76,16 @@ def build_app(settings: Settings | None = None):
     saver, store = sqlite_persistence(s.checkpoint_db, s.store_db)
     cache = SqliteKV(Path(s.cache_dir) / "cache.sqlite")
     graph = build_graph(saver, store)
+    # One router and one jobs client for the whole process, so the per-minute token and call
+    # budgets, the circuit breakers and the caches are shared by every run (and every Streamlit
+    # user), which is what the providers' limits actually apply to.
+    llm = LLMRouter.from_settings(s, cache=cache)
+    jobs = AdzunaClient.from_settings(s, cache=cache)
 
     def context(review_plan: bool | None = None) -> ScoutContext:
         return ScoutContext(
-            llm=LLMRouter.from_settings(s),
-            jobs=AdzunaClient.from_settings(s, cache=cache),
+            llm=llm,
+            jobs=jobs,
             cache=cache,
             review_plan=review_plan,
         )
@@ -110,13 +117,20 @@ class ScoutSession:
     def resume(self, value: Any, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
         return self._drive(Command(resume=value), on_event)
 
+    def continue_run(self, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
+        """Carry on an incomplete run from its last checkpoint (no input needed)."""
+        return self._drive(None, on_event)
+
     def current(self) -> RunResult:
         return self._result()
 
     def _drive(self, payload: Any, on_event) -> RunResult:
-        for chunk in self.graph.stream(
-            payload, self.config, context=self.context, stream_mode="updates"
+        for mode, chunk in self.graph.stream(
+            payload, self.config, context=self.context, stream_mode=["updates", "tasks"]
         ):
+            if mode == "tasks":
+                self.context.timer.on_task_event(chunk)
+                continue
             for node, update in chunk.items():
                 if node != "__interrupt__" and on_event:
                     on_event(node, update or {})
@@ -131,6 +145,8 @@ class ScoutSession:
             return RunResult("done", None, values)
         if values.get("cancelled"):
             return RunResult("cancelled", None, values)
+        if snap.next:  # steps still scheduled but nothing running: the run was cut off
+            return RunResult("incomplete", None, values)
         return RunResult("aborted", None, values)
 
 

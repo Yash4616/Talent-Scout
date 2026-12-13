@@ -5,11 +5,13 @@ A human-in-the-loop agent built with **LangGraph + LangChain**. It turns a hirin
 are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
 Every number traces back to real Adzuna job postings.
 
-> **Status:** the offline test suite passes. The live behaviour against Adzuna and
-> Groq has **not yet been verified**: Phase 0 in [docs/ROADMAP.md](docs/ROADMAP.md) is pending
-> API keys, and the live prompt evals (62 hand-labelled cases) are written but not yet run.
-> Values marked *PROVISIONAL* in `src/talent_scout/config.py` will be calibrated on
-> real data, and this note will be updated.
+> **Status (2026-12-13):** the offline suite (127 tests) passes, and the agent has been run
+> live end to end against Adzuna and Groq. A "Data Analyst, Delhi" run took 180 s, down from
+> about 6 minutes before the speed work below. Phase 0 checks are recorded in
+> [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals (62
+> hand-labelled cases) have been run in part; [docs/eval_results.md](docs/eval_results.md)
+> holds the latest results. Values marked *PROVISIONAL* in `src/talent_scout/config.py`
+> (the outlook cut-offs) are not yet calibrated.
 
 ## How it works
 
@@ -26,8 +28,8 @@ load_prefs → intake → assess_clarity ──clear─────────�
                   clarify ⏸ interrupt → incorporate_answers ─┘      plan_search → review_plan ⏸ (optional)
                   (still vague after 2 rounds → assume_defaults, recorded)         │
                                                                                    ▼
-            ┌──────────── fetch_agent ⇄ run_tools (model calls @tool search_jobs, ≤6 calls/round)
-            │                 └─ no tool call / model down → fetch_direct (executes the plan)
+            ┌──────────── fetch_agent ⇄ run_tools (@tool search_jobs, parallel, ≤10 calls/round)
+            │   turn 1: the approved variants (code) · later turns: the model adds searches or stops
             │                                   ▼
             │              process_postings (dedupe → location check → title relevance)
             │                    │ enough relevant?  no, broadened < 2 → broaden_search ─┘
@@ -49,8 +51,8 @@ The full auto-generated graph is in [docs/graph.mmd](docs/graph.mmd)
 | Intake + HITL #1 | `intake`, `assess_clarity`, `clarify`, `incorporate_answers`, `assume_defaults` | The LLM parses the request. Code-enforced rules plus LLM judgement decide if it's ambiguous. `interrupt()` asks 1–3 questions with options. A vague answer gets one follow-up, then a recorded assumption |
 | Resolve | `resolve_request` | Pure code: Adzuna country, `where`, currency. Unsupported countries stop the run rather than produce an invented brief |
 | Plan + HITL #2 | `plan_search`, `review_plan` | The LLM drafts title variants; location comes from code. The user can approve, edit (validated by Pydantic) or cancel |
-| Fetch | `fetch_agent`, `run_tools`, `fetch_direct` | The model is bound to `search_jobs` and decides which phrases to search and how many results to fetch. Postings go into typed state; the model sees one-line summaries |
-| Gate | `process_postings`, `broaden_search` | Only *relevant* postings count toward "enough". Broadening runs at most twice and each level strictly widens the search |
+| Fetch | `fetch_agent`, `run_tools`, `fetch_direct` | Each round opens by searching every approved title variant in parallel (title-only search, so results are precise). The model, bound to `search_jobs`, then sees the results and decides whether further searches are worth making. The round ends without another model turn once the target is reached or searches stop adding postings. Postings go into typed state; the model sees one-line summaries |
+| Gate | `process_postings`, `broaden_search` | Only *relevant* postings count toward "enough". Titles containing a searched variant are accepted in code unless they carry a warning word (intern, manager, trainer, course...), which sends them to the LLM. Broadening runs at most twice and each level strictly widens the search (level 1 adds synonyms and searches descriptions as well as titles) |
 | Analysis | `prepare_analysis`, `analyse_batch` (via `Send`), `canonicalize_skills`, `compute_stats`, `build_insights` | Batches are sized by token budget and run in parallel. Each extracted fact must quote the posting verbatim. Statistics are deterministic |
 | Brief | `write_brief`, `validate_brief`, `template_brief`, `finalize` | Pydantic structured output, then a grounding validator. It retries with error feedback, then falls back to a template that is correct by construction |
 
@@ -120,18 +122,46 @@ run from the SQLite checkpoint.
 3. **Skills counted once per posting.** An alias table merges common variants (Postgres →
    PostgreSQL), and one LLM pass handles the rest.
 4. **Grounded narrative.** The brief writer only sees computed facts. Numbers in its text are
-   parsed (including `42%`, `120k`, `6.5L`) and must match a computed value within rounding.
-   Counts, confidence tags and salary bands are copied from code into the final brief, never
-   from the model.
-5. **Typed failure paths.** Each failure has its own outcome and is reported in the run notes:
+   parsed (including `42%`, `120k`, `6.5L`) and must match a computed value within rounding:
+   each insight's sentence only against that insight's own figures, percentages only against
+   shares and counts only against counts. Definitional numbers ("95% CI", "25th-75th
+   percentile", "last 7 days", "within 50 km") pass only in that wording, and an amount in
+   another currency is rejected. Counts, confidence tags and salary bands are copied from code
+   into the final brief, never from the model.
+5. **Claims tied to quotes.** An extracted skill must be named in its own quote ("BI tools"
+   does not support "Power BI"), and a work mode needs its keyword in the quote. Skills that
+   restate the role ("Data Analysis" for a Data Analyst) or appear in fewer than 3 postings
+   are not reported, and a skill share needs 5 mentions for Medium confidence, 15 for High.
+6. **No verdict without data.** Below 30 relevant postings the hiring outlook is marked "not
+   enough data to judge" (the JSON keeps the rubric label with `sufficient_data: false`).
+7. **Typed failure paths.** Each failure has its own outcome and is reported in the run notes:
 
    | Failure | What happens |
    |---|---|
    | LLM returns malformed output | Retried once with the error fed back, then the next provider is tried |
    | Adzuna returns 429, times out or errors | Backoff that honours `Retry-After`; pages already fetched are kept |
    | A batch fails | It is split in half and retried, then reported |
-   | The model doesn't call the search tool | The plan is executed directly |
+   | The model doesn't call the search tool, or is down | The plan's searches already ran at the start of the round; the run continues with them |
+   | A provider keeps failing (quota used up, outage) | Its circuit breaker opens for 90 s and calls go straight to the next provider |
    | The brief fails validation | Retried, then the deterministic template is used |
+   | The run is cut off mid-step (crash, page refresh while working) | Reported as incomplete; "Continue the run" (or `--thread ID` in the CLI) carries on from the last checkpoint |
+
+## Speed and caching
+
+A run makes a few dozen LLM calls and up to ~20 job searches on free tiers, so latency is
+mostly waiting on rate limits. What keeps it fast:
+
+| Technique | Where | Effect |
+|---|---|---|
+| Plan-then-execute fetch | `fetch.plan_searches` | The approved variants are searched by code in one parallel batch, instead of one model turn per search |
+| Title-only search | `AdzunaClient.search(title_only=True)` | Measured for Data Analyst, Delhi: 17 on-role postings instead of 47 mixed ones, so far fewer titles need an LLM relevance check |
+| Redundant variants pruned | `plan.prune_redundant_variants` | "data reporting analyst" is dropped when "data analyst" is searched: a title search already finds it |
+| Early end of a fetch round | `routing.route_after_tools` | No extra model turn once the target is reached or searches stop adding postings |
+| Small parallel analysis batches with spill-over | `analysis.make_batches`, `LLMRouter` | Batches fit inside one model's per-minute token budget; when a model's budget is full, the batch goes to the next provider after 3 s instead of queueing |
+| Low reasoning effort for bulk calls | `EXTRACTION_REASONING_EFFORT=low` | gpt-oss spends fewer hidden reasoning tokens on extraction and relevance |
+| Shared limits | `session.build_app` | One router and one jobs client per process, so token budgets, circuit breakers and caches cover every run and every UI user |
+| Caches (SQLite, `data/cache`) | Adzuna pages (6 h), per-posting extractions, structured LLM answers (24 h, keyed by prompt version, schema, model chain and messages) | Re-running a request, e.g. in a demo, reuses earlier work. Evals run uncached |
+| Time by stage | `infra/timing.py` | Measured from LangGraph task events and shown in the run notes and the UI |
 
 ## Thresholds
 
@@ -176,14 +206,15 @@ tests/           unit/ (analysis, client, router) · graph/ (end-to-end with scr
   demand-pressure proxy, and its cut-offs are provisional and uncalibrated.
 - **One source.** All data comes from Adzuna's index, which has its own coverage gaps across
   countries and industries. "Total available" is Adzuna's count before relevance filtering.
-- **Truncated descriptions (to be confirmed in Phase 0).** Adzuna descriptions may be snippets.
-  If so, skills that appear only in the full ad are missed, and skill shares are lower bounds.
+- **Truncated descriptions.** Adzuna returns at most 500 characters of each description
+  (checked in Phase 0), so skills mentioned only further down the full ad are missed. Skill
+  shares are lower bounds.
 - **Pay-period inference.** When a posting doesn't state the period, it is inferred from
   magnitude. A low part-time annual salary can be mistaken for monthly pay.
 - **FX.** Currency conversion uses a single ECB reference rate on the run date.
-- **Free-tier limits.** Groq's free tier reportedly allows about 8K tokens per minute.
-  Analysing hundreds of postings is slow unless fallback providers are configured; cached
-  extractions make re-runs cheap.
+- **Free-tier limits.** Groq's free tier allows 8,000 tokens per minute per model (from its
+  response headers). Analysing hundreds of postings is slow unless fallback providers are
+  configured; caches make re-runs cheap.
 - **Grounding checks digits, not words.** "Roughly two-thirds" in prose is not checked.
 
 ## Security

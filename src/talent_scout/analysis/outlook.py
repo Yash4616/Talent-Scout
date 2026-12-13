@@ -60,8 +60,12 @@ def assess_outlook(
         signals.append(f"{seniority.value}-level role (smaller talent pool): +1")
 
     if broaden_rounds > 0:
-        points -= 1
-        signals.append(f"search had to be broadened {broaden_rounds}x (thin local demand): -1")
+        # Neutral on purpose: few postings can mean little demand, or a niche role with a small
+        # talent pool. Postings cannot tell the two apart, so it moves the label neither way.
+        signals.append(
+            f"search had to be broadened {broaden_rounds}x to find postings (small local "
+            "sample; could be low demand or a niche role): +0"
+        )
 
     if points >= T.OUTLOOK_HARD_MIN_POINTS:
         label = Outlook.HARD_TO_FILL
@@ -69,5 +73,20 @@ def assess_outlook(
         label = Outlook.COMPETITIVE
     else:
         label = Outlook.FAVOURABLE
-    # The label can't be more certain than the demand evidence it rests on.
-    return OutlookAssessment(label=label, points=points, signals=signals, confidence=demand_conf)
+    # The label can't be more certain than the demand evidence it rests on, and below the
+    # "enough postings" floor it is not a finding at all: the brief says so instead of
+    # presenting a low-data rubric score (0 postings would otherwise read as "Favourable").
+    sufficient = d.relevant_postings >= T.MIN_RELEVANT_POSTINGS
+    if not sufficient:
+        demand_conf = Confidence.LOW
+        signals.append(
+            f"only {d.relevant_postings} relevant postings (fewer than "
+            f"{T.MIN_RELEVANT_POSTINGS}): not enough data to judge; the label is indicative only"
+        )
+    return OutlookAssessment(
+        label=label,
+        points=points,
+        signals=signals,
+        confidence=demand_conf,
+        sufficient_data=sufficient,
+    )

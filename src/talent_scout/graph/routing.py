@@ -45,7 +45,8 @@ def route_after_agent(
     state: ScoutState,
 ) -> Literal["run_tools", "fetch_direct", "process_postings"]:
     if state.get("llm_fetch_failed"):
-        return "fetch_direct"
+        # the planned searches already ran: keep their results rather than search again
+        return "process_postings" if state.get("tool_calls_this_round", 0) else "fetch_direct"
     messages = state.get("messages") or []
     last = messages[-1] if messages else None
     if (
@@ -60,9 +61,24 @@ def route_after_agent(
 
 
 def route_after_tools(state: ScoutState) -> Literal["fetch_agent", "process_postings"]:
+    """Back to the model only when another search could still help. Ending the round here saves
+    a model turn (several seconds) whenever the answer is already clear."""
     if state.get("tool_calls_this_round", 0) >= T.MAX_TOOL_CALLS_PER_ROUND:
         return "process_postings"
+    this_round = len(state.get("postings") or {}) - state.get("postings_at_round_start", 0)
+    if this_round >= state["plan"].target_postings:
+        # target reached by this round's searches (earlier rounds' postings, many of them
+        # irrelevant or out of area, must not end a broadened round early)
+        return "process_postings"
+    if state.get("last_tools_new", 1) == 0 and _all_variants_searched(state):
+        return "process_postings"  # the plan is covered and searches stopped adding postings
     return "fetch_agent"
+
+
+def _all_variants_searched(state: ScoutState) -> bool:
+    round_no = state.get("broaden_count", 0)
+    searched = {a.what.strip().lower() for a in state.get("fetch_log") or [] if a.round == round_no}
+    return all(v.lower() in searched for v in state["plan"].title_variants)
 
 
 def route_enough_postings(

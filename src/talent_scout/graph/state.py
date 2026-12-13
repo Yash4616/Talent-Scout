@@ -70,6 +70,8 @@ class ScoutState(TypedDict, total=False):
     # ---- fetch (tool-calling loop + broaden loop) ---------------------------------------------
     messages: Annotated[list[AnyMessage], add_messages]  # current round's tool conversation only
     tool_calls_this_round: int  # caps the agent's tool calls per round
+    last_tools_new: int  # new unique postings from the latest batch of tool calls
+    postings_at_round_start: int  # so a round's target counts only what this round found
     llm_fetch_failed: bool  # the model couldn't drive the tools; the plan runs directly
     postings: Annotated[dict[str, Posting], keep_first]  # every fetched posting, by id
     fetch_log: Annotated[list[FetchAttempt], operator.add]

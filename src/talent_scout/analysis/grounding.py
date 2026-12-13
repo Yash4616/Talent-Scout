@@ -8,7 +8,7 @@ model may say '42%' for a share of 0.4183 but cannot say '45%'.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 _NUMBER = re.compile(
     r"(?<![\w.])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
@@ -41,6 +41,26 @@ _LIST_AFTER = re.compile(
     r"^\s*(most|largest|biggest|leading|main|key|top|highest|lowest)\b", re.IGNORECASE
 )
 _MONEY_BEFORE = re.compile(r"(\b[A-Z]{3}|[$£€₹¥]|\bRs\.?)\s*$")
+_YEAR_BEFORE = re.compile(r"\b(in|since|of|by|during|until|from)\s*$", re.IGNORECASE)
+
+# Definitional numbers, allowed only in the context that makes them definitional: the names of
+# the statistics ("95% CI", "25th-75th percentile") and the recency bucket ("last 7 days").
+# Anywhere else ("95% of postings", "75 employers") they must be grounded like any number.
+STRUCTURAL: list[tuple[float, re.Pattern]] = [
+    (95, re.compile(r"^\s*(%|percent)?\s*(CI|confidence)", re.IGNORECASE)),
+    *[
+        (v, re.compile(r"^(th)?\b[\s\-\u2013to\dth]{0,10}percentile", re.IGNORECASE))
+        for v in (25, 50, 75)
+    ],
+    (7, re.compile(r"^\s*days", re.IGNORECASE)),
+    # "the middle 50% range" of salaries is the interquartile range, not a share of postings
+    (
+        50,
+        re.compile(
+            r"^\s*(%|percent)?\s*(range|band|between|of (disclosed )?(salar|pay))", re.IGNORECASE
+        ),
+    ),
+]
 
 
 @dataclass(frozen=True)
@@ -49,6 +69,7 @@ class FoundNumber:
     is_percent: bool
     text: str
     harmless: bool = False  # a list size or a calendar year, judged from the surrounding words
+    after: str = ""  # the words that follow, for context-only numbers
 
 
 def extract_numbers(text: str) -> list[FoundNumber]:
@@ -71,10 +92,13 @@ def extract_numbers(text: str) -> list[FoundNumber]:
             not suffix
             and raw.isdigit()
             and len(raw) == 4
-            and 1990 <= value <= 2100
+            and 2000 <= value <= 2100
+            and bool(_YEAR_BEFORE.search(before))
             and not _MONEY_BEFORE.search(before)
         )
-        out.append(FoundNumber(value, is_percent, m.group(0).strip(), list_size or year))
+        out.append(
+            FoundNumber(value, is_percent, m.group(0).strip(), list_size or year, after[:30])
+        )
     return out
 
 
@@ -86,15 +110,19 @@ def _close(a: float, b: float, rel: float = 0.01, abs_tol: float = 0.51) -> bool
 class AllowedNumbers:
     values: set[float]
     percents: set[float]
+    contextual: list[tuple[float, re.Pattern]] = field(default_factory=lambda: list(STRUCTURAL))
 
     def permits(self, n: FoundNumber) -> bool:
+        if any(n.value == v and pat.match(n.after) for v, pat in self.contextual):
+            return True
         if n.is_percent:
             return any(_close(n.value, p, rel=0, abs_tol=1.01) for p in self.percents)
         if n.harmless:
             return True
-        # 2.5% relative tolerance absorbs rounding such as 652,300 -> '6.5L' or '652k'
-        pool = self.values | self.percents
-        return any(_close(n.value, v, rel=0.025, abs_tol=0.51) for v in pool)
+        # Counts and amounts are matched against counts and amounts only: a share of 42% does
+        # not license "42 postings". 2.5% relative tolerance absorbs rounding such as
+        # 652,300 -> '6.5L' or '652k'.
+        return any(_close(n.value, v, rel=0.025, abs_tol=0.51) for v in self.values)
 
 
 def allowed_from(
@@ -113,9 +141,40 @@ def ungrounded_numbers(text: str, allowed: AllowedNumbers) -> list[str]:
     return [n.text for n in extract_numbers(text) if not allowed.permits(n)]
 
 
+_CURRENCY_CODE = re.compile(r"\b([A-Z]{3})\s?\d")
+KNOWN_CURRENCIES = {
+    "USD",
+    "GBP",
+    "EUR",
+    "INR",
+    "AUD",
+    "CAD",
+    "NZD",
+    "SGD",
+    "ZAR",
+    "BRL",
+    "PLN",
+    "CHF",
+    "MXN",
+    "JPY",
+    "CNY",
+    "AED",
+    "SEK",
+    "NOK",
+    "DKK",
+}
+
+
+def wrong_currencies(text: str, currency: str) -> list[str]:
+    """Currency codes used with an amount that are not the brief's reporting currency."""
+    return sorted(
+        {c for c in _CURRENCY_CODE.findall(text or "") if c in KNOWN_CURRENCIES and c != currency}
+    )
+
+
 # abbreviations whose full stop does not end a sentence ("e.g. SQL", "U.S. employers")
 _ABBREVIATIONS = re.compile(
-    r"\b(e\.g|i\.e|etc|vs|approx|incl|est|no|inc|ltd|co|U\.S|U\.K|U\.A\.E)\.", re.IGNORECASE
+    r"\b(e\.g|i\.e|etc|vs|approx|incl|est|no|inc|ltd|co|rs|U\.S|U\.K|U\.A\.E)\.", re.IGNORECASE
 )
 
 

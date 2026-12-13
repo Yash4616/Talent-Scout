@@ -12,10 +12,13 @@ EXTRACT_SYSTEM = """You extract facts from job postings for market analysis. Eac
 may be a truncated snippet. Extract only what the text says; never infer from the title alone.
 
 For each posting return one item with the posting's id copied exactly:
-- skills: concrete skills, tools, technologies, languages, methods, certifications or domain
-  knowledge the posting asks for ("SQL", "Power BI", "financial modelling", "CPA").
-  Exclude generic traits ("communication", "team player", "attention to detail"), degrees and
-  years of experience. Use the common short name. Each skill needs `evidence`: the exact words
+- skills: what a candidate must KNOW or be able to USE: tools, technologies, programming
+  languages, named methods, certifications, named regulations or standards ("SQL", "Power BI",
+  "A/B testing", "financial modelling", "CPA", "IFRS").
+  Exclude: generic traits ("communication", "team player", "attention to detail"); department
+  or team names ("Sales", "Engineering", "Customer Success"); the company's products, markets
+  or business metrics ("OEM", "deposits", "lead conversion"); generic duties that restate the
+  job ("reporting", "data analysis" for an analyst); degrees and years of experience. Use the common short name. Each skill needs `evidence`: the exact words
   from the posting (a verbatim copy, at most 8 words). If you cannot quote it, leave it out.
   List every skill separately, including ones inside lists, "and"/"or" phrases and brackets:
   "Java (Spring Boot)" gives Java and Spring Boot; "React or Angular" gives both.
@@ -48,12 +51,17 @@ Hard rules (a validator checks them and rejects the draft otherwise):
 1. Use ONLY numbers that appear in the facts or signals given, copied exactly as written
    (same rounding, same currency format). Never compute, total, average or estimate anything.
 2. insights: exactly one entry per given insight, same insight_id, one sentence each.
-3. Match the confidence: High = state plainly. Medium = add a short caveat ("on partial data").
+3. Match the confidence: High = state plainly. Medium = a light hedge that fits the sentence
+   ("in this sample", "around", "so far"); vary it, never the same phrase on every line.
    Low = say it is directional only.
 4. summary: 2-3 sentences covering demand, pay (or the lack of disclosed pay) and the skills to
    lead with. No bullet points.
 5. outlook_reason: one line that explains the GIVEN outlook label using the given signals.
-   Do not argue for a different label.
+   The label is from the HIRING CLIENT's side: Favourable = little employer competition, so
+   easier to hire; Competitive = many employers hiring the same people; Hard to fill = heavy,
+   broad demand. Low posting volume therefore SUPPORTS Favourable; never write "despite".
+   If enough_data is false, say plainly that too few postings were found to judge, and that
+   the label is indicative only. Do not argue for a different label.
 6. suggested_title: exactly one of title_candidates, character for character.
 7. lead_skills: 3-6 names from skill_candidates, character for character, most requested first.
 Write in plain, specific business English. No hype, no filler.

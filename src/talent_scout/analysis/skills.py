@@ -201,13 +201,27 @@ def unknown_skill_strings(extractions: list[PostingExtraction]) -> list[str]:
     return list(seen.values())
 
 
+def _stems(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[a-z0-9+#]+", text.lower()) if len(w) > 2}
+
+
+def repeats_role(skill: str, role: str) -> bool:
+    """'Data Analysis' for a Data Analyst, 'Software Engineering' for a Software Engineer: the
+    role restated, not a skill to recommend."""
+    s, r = _stems(skill), _stems(role)
+    return bool(s) and bool(r) and s <= r
+
+
 def count_skills(
     extractions: list[PostingExtraction],
     analysed: int,
     llm_map: dict[str, str] | None = None,
     top_n: int = 10,
+    role: str = "",
+    min_postings: int = 1,
 ) -> list[SkillStat]:
-    """Share of analysed postings mentioning each canonical skill (once per posting)."""
+    """Share of analysed postings mentioning each canonical skill (once per posting).
+    Skills that restate the role, or are mentioned in fewer than `min_postings`, are left out."""
     postings_by_skill: dict[str, set[str]] = defaultdict(set)
     variants: dict[str, set[str]] = defaultdict(set)
     case_votes: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -215,7 +229,7 @@ def count_skills(
         seen_here: set[str] = set()
         for s in ex.skills:
             canon = canonical_name(s.name, llm_map)
-            if not canon:
+            if not canon or (role and repeats_role(canon, role)):
                 continue
             group = group_key(canon)  # merges casing and spacing variants
             case_votes[group][canon] += 1
@@ -223,7 +237,8 @@ def count_skills(
             if group not in seen_here:
                 seen_here.add(group)
                 postings_by_skill[group].add(ex.posting_id)
-    ranked = sorted(postings_by_skill.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:top_n]
+    kept = [kv for kv in postings_by_skill.items() if len(kv[1]) >= min_postings]
+    ranked = sorted(kept, key=lambda kv: (-len(kv[1]), kv[0]))[:top_n]
     out = []
     for group, ids in ranked:
         display = max(case_votes[group].items(), key=lambda kv: kv[1])[0]
@@ -240,3 +255,37 @@ def count_skills(
             )
         )
     return out
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"[^a-z0-9+#]", "", text.lower())
+
+
+def mentioned_in(name: str, evidence: str) -> bool:
+    """Does the quoted evidence actually name this skill?
+
+    The verbatim check proves the quote is in the posting; this proves the quote is about the
+    skill (a skill "Power BI" quoted as "BI tools" is rejected). Accepted: the name itself
+    ignoring spacing and case ("PowerBI"), any alias of it ("k8s" for Kubernetes; aliases of up to
+    3 letters must be whole words), or every word of the name by its first 5 letters
+    ("financial models" for "financial modelling").
+    """
+    ev = _compact(evidence)
+    if not ev:
+        return False
+    names = {_compact(name)}
+    canon = canonical_name(name)
+    if canon:
+        names.add(_compact(canon))
+        names |= {alias for alias, target in _COMPACT_ALIASES.items() if target == canon}
+    words = set(re.findall(r"[a-z0-9+#]+", evidence.lower()))
+    for n in names:
+        if not n:
+            continue
+        if len(n) <= 3:
+            if n in words:
+                return True
+        elif n in ev:
+            return True
+    name_stems = _stems(name)
+    return bool(name_stems) and name_stems <= _stems(evidence)

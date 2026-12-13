@@ -91,6 +91,7 @@ def compute_market_stats(
     raw_count: int,
     reported_total: int | None,
     now: datetime,
+    role: str = "",
 ) -> MarketStats:
     by_id = {p.id: p for p in relevant}
     analysed = [by_id[i] for i in analysed_ids if i in by_id]
@@ -115,7 +116,14 @@ def compute_market_stats(
     return MarketStats(
         demand=demand_stats(relevant, len(analysed), raw_count, reported_total, window_days, now),
         salary=salary,
-        skills=count_skills(extracted, len(extracted), skill_map, top_n=T.TOP_SKILLS),
+        skills=count_skills(
+            extracted,
+            len(extracted),
+            skill_map,
+            top_n=T.TOP_SKILLS,
+            role=role,
+            min_postings=T.SKILL_MIN_POSTINGS,
+        ),
         work_mode=work,
         top_titles=[TitleStat(title=t, postings=n) for t, n in titles[:5]],
         extraction_coverage=len(extracted),

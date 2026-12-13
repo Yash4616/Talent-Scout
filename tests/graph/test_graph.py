@@ -266,13 +266,25 @@ def test_llm_outage_falls_back_to_template_brief(graph):
 
 
 def test_model_that_never_calls_tools_still_fetches(graph):
+    """The approved plan is searched by code at the start of each round, so a model that
+    makes no tool call (or is down) cannot leave the brief without data."""
     from langchain_core.messages import AIMessage
 
     llm = ScriptedLLM(default_handlers(BANGALORE), tool_script=lambda m: AIMessage("no"))
     jobs = FakeJobs({"data analyst": make_postings(50)})
     _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
     v = snap.values
-    assert v["fetch_log"][0].source == "direct" and "brief" in v
+    assert v["fetch_log"][0].source == "plan" and "brief" in v
+
+
+def test_model_down_after_planned_searches_keeps_their_results(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE), tool_script=None)  # tool calling unavailable
+    jobs = FakeJobs({"data analyst": make_postings(20)})  # below target: the model gets a turn
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
+    v = snap.values
+    assert "brief" in v
+    assert {a.source for a in v["fetch_log"]} == {"plan"}  # no duplicate direct re-search
+    assert any("after the planned searches" in w for w in v["warnings"])
 
 
 def test_plan_review_edit_validation_and_approval(graph):

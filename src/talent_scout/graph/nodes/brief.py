@@ -10,12 +10,18 @@ finalize       -> assembles MarketBrief: counts, confidence and bands copied fro
 
 from __future__ import annotations
 
+import re
 from datetime import UTC
 
 from langgraph.runtime import Runtime
 
-from talent_scout.analysis.grounding import allowed_from, sentence_count, ungrounded_numbers
-from talent_scout.analysis.insights import fmt_pct
+from talent_scout.analysis.grounding import (
+    allowed_from,
+    sentence_count,
+    ungrounded_numbers,
+    wrong_currencies,
+)
+from talent_scout.analysis.insights import fmt_pct, round_money
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import ScoutState
@@ -34,6 +40,7 @@ from talent_scout.schemas.brief import (
     RunNotes,
     SalaryBand,
 )
+from talent_scout.schemas.common import Confidence
 
 MIN_SALARIES_FOR_BAND = 5
 
@@ -51,7 +58,11 @@ def _payload(state: ScoutState) -> dict:
     return {
         "role": state["resolved"].role,
         "location": state["plan"].location_label,
-        "outlook": {"label": outlook.label.value, "signals": outlook.signals},
+        "outlook": {
+            "label": outlook.label.value,
+            "signals": outlook.signals,
+            "enough_data": outlook.sufficient_data,
+        },
         "insights": [
             {
                 "id": i.id,
@@ -111,18 +122,25 @@ def _allowed_numbers(state: ScoutState):
     shares = [s.disclosure_share, d.top5_employer_share, *[sk.share for sk in stats.skills]]
     # the caveats are shown to the model too (see _payload), so their figures may be quoted
     caveats = state.get("warnings", [])[-5:]
-    # Definitional numbers, not claims: the searched area ("within 100 km"), the recency bucket
-    # ("last 7 days") and the names of the statistics used ("25th-75th percentile", "95% CI").
-    structural = [state["plan"].location_label, "7 days", "25th 50th 75th percentile", "95%"]
-    facts = (
-        [v for i in state["insights"] for v in i.facts.values()]
-        + outlook.signals
-        + caveats
-        + structural
-    )
-    return allowed_from(
+    facts = [v for i in state["insights"] for v in i.facts.values()] + outlook.signals + caveats
+    allowed = allowed_from(
         [n for n in numbers if n is not None], [x for x in shares if x is not None], facts
     )
+    return _with_area(allowed, state)
+
+
+def _with_area(allowed, state: ScoutState):
+    """The searched radius ("within 100 km") is definitional, allowed only before "km"."""
+    km = state["plan"].distance_km
+    if km:
+        allowed.contextual.append((float(km), re.compile(r"^\s*km\b", re.IGNORECASE)))
+    return allowed
+
+
+def _insight_allowed(state: ScoutState, insight) -> object:
+    """An insight's sentence may only use that insight's own figures, so the model can't swap
+    two skills' shares or borrow a count from another finding."""
+    return _with_area(allowed_from([], [], list(insight.facts.values())), state)
 
 
 def validate_brief(state: ScoutState) -> dict:
@@ -150,17 +168,38 @@ def validate_brief(state: ScoutState) -> dict:
         if len(set(n.lead_skills) & set(skills)) < need:
             errors.append(f"choose at least {need} lead_skills from skill_candidates")
     allowed = _allowed_numbers(state)
-    texts = [("summary", n.summary), ("outlook_reason", n.outlook_reason)] + [
-        (f"insight {x.insight_id}", x.text) for x in n.insights
+    by_id = {i.id: i for i in state["insights"]}
+    texts = [("summary", n.summary, allowed), ("outlook_reason", n.outlook_reason, allowed)] + [
+        (f"insight {x.insight_id}", x.text, _insight_allowed(state, by_id[x.insight_id]))
+        for x in n.insights
+        if x.insight_id in by_id
     ]
-    for where, text in texts:
-        bad = ungrounded_numbers(text, allowed)
+    currency = state["stats"].salary.currency
+    for where, text, pool in texts:
+        bad = ungrounded_numbers(text, pool)
         if bad:
             errors.append(
                 f"{where} contains numbers not in the facts: {bad}. "
                 "Use only the given figures, copied exactly"
             )
+        wrong = wrong_currencies(text, currency) if currency else []
+        if wrong:
+            errors.append(f"{where} uses currency {wrong}; all pay is in {currency}")
     return {"brief_errors": errors}
+
+
+NO_DETAIL_SENTENCE = "Too few postings were found to describe pay or skills reliably."
+
+
+def _two_or_three_sentences(parts: list[str]) -> str:
+    """The spec asks for a 2-3 sentence summary: add parts while that holds."""
+    out: list[str] = []
+    for part in parts:
+        if sentence_count(" ".join([*out, part])) <= 3:
+            out.append(part)
+    if sentence_count(" ".join(out)) < 2:
+        out.append(NO_DETAIL_SENTENCE)
+    return " ".join(out)
 
 
 def template_brief(state: ScoutState) -> dict:
@@ -168,21 +207,27 @@ def template_brief(state: ScoutState) -> dict:
     titles, skills = _candidates(state)
     insights = {i.id: i for i in state["insights"]}
     stats, outlook = state["stats"], state["outlook"]
-    parts = [insights["demand_volume"].default_text]
+    candidates = [insights["demand_volume"].default_text]
     if "salary_range" in insights:
-        parts.append(insights["salary_range"].default_text)
+        candidates.append(insights["salary_range"].default_text)
     elif "pay_disclosure" in insights:
-        parts.append(insights["pay_disclosure"].default_text)
-    if stats.skills:
-        parts.append(
+        candidates.append(insights["pay_disclosure"].default_text)
+    if skills:
+        candidates.append(
             "Most requested skills: "
-            + ", ".join(f"{s.skill} ({fmt_pct(s.share)})" for s in stats.skills[:3])
+            + ", ".join(
+                f"{s.skill} ({fmt_pct(s.share)})" for s in stats.skills if s.skill in skills[:3]
+            )
             + "."
         )
     narrative = BriefNarrative(
-        summary=" ".join(parts[:3]),
+        summary=_two_or_three_sentences(candidates),
         insights=[InsightText(insight_id=i.id, text=i.default_text) for i in state["insights"]],
-        outlook_reason=f"{outlook.label.value}: " + "; ".join(outlook.signals[:3]),
+        outlook_reason=(
+            ("Not enough data to judge; indicative only. " if not outlook.sufficient_data else "")
+            + f"{outlook.label.value}: "
+            + "; ".join(outlook.signals[:3])
+        ),
         suggested_title=titles[0],
         lead_skills=skills[:5],
     )
@@ -208,6 +253,8 @@ def _salary_band(state: ScoutState) -> tuple[SalaryBand | None, str]:
         f"P25-P75 of {s.disclosed_postings} employer-disclosed salaries, annualised, in "
         f"{s.currency}. {s.predicted_excluded} job-board estimates excluded."
     )
+    if sal.confidence is Confidence.LOW:
+        note = "Indicative only (Low confidence: few or widely spread salaries). " + note
     if s.fx:
         note += (
             f" Converted from {s.fx.from_currency} at {s.fx.rate:.4g} "
@@ -215,9 +262,9 @@ def _salary_band(state: ScoutState) -> tuple[SalaryBand | None, str]:
         )
     return SalaryBand(
         currency=s.currency,
-        low=s.p25,
-        median=s.median,
-        high=s.p75,
+        low=round_money(s.p25),
+        median=round_money(s.median),
+        high=round_money(s.p75),
         based_on_postings=s.disclosed_postings,
         confidence=sal.confidence,
     ), note
@@ -271,6 +318,7 @@ def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             reason=n.outlook_reason,
             signals=outlook.signals,
             confidence=outlook.confidence,
+            sufficient_data=outlook.sufficient_data,
         ),
         run_notes=_run_notes(state, generation, runtime),
     )
@@ -301,6 +349,10 @@ def _run_notes(state: ScoutState, generation: str, runtime: Runtime[ScoutContext
             "Excluded postings: " + ", ".join(f"{k} ({v})" for k, v in reasons.items()) + "."
         )
     assumptions.append(
+        "Skills and work mode are read from the first 500 characters of each posting (the most "
+        "the jobs API returns), so skill shares are lower bounds."
+    )
+    assumptions.append(
         "Pay is annualised (hour x2080, day x260, week x52, month x12) and job-board "
         "salary estimates are excluded; only employer-disclosed pay is used."
     )
@@ -325,4 +377,5 @@ def _run_notes(state: ScoutState, generation: str, runtime: Runtime[ScoutContext
         brief_generation=generation,  # type: ignore[arg-type]
         data_source="Adzuna job search API (live postings)",
         generated_at=runtime.context.now().astimezone(UTC),
+        seconds_by_stage=runtime.context.timer.by_stage(),
     )

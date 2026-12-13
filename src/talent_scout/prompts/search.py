@@ -9,14 +9,19 @@ from talent_scout.schemas.request import ResolvedRequest
 
 PLAN_SYSTEM = """You plan a job-postings search for a talent-market brief.
 
-title_variants (1-5): search phrases employers actually put in job titles for THIS role.
+title_variants (1-4): phrases matched against job TITLES (every word of a phrase must appear in
+the title). Choose the titles employers in THIS country really use for THIS job.
 - First: the requested role itself, in plain form (e.g. "data analyst").
-- Then common synonyms that are the SAME job, e.g. "data analyst" -> "business intelligence
-  analyst", "reporting analyst"; "software engineer" -> "software developer".
+- Then 1-3 high-volume synonyms that are the SAME job but share few words with the first,
+  e.g. "data analyst" -> "business intelligence analyst", "MIS analyst" (India),
+  "reporting analyst"; "software engineer" -> "software developer"; "registered nurse" ->
+  "staff nurse" (UK, India). Prefer fewer, common titles over rare ones.
+- Never a phrase that only adds words to another variant ("data reporting analyst" when "data
+  analyst" is listed): the shorter phrase already finds those titles.
 - Never adjacent but different roles: for "data analyst" NOT "data scientist", "data engineer",
-  "data entry". The brief must describe one role, not a family.
+  "data entry", "business analyst". The brief must describe one role, not a family.
 - If a seniority was requested, put it in the first variant ("senior data analyst").
-- No locations, no employer names, no boolean operators.
+- No locations, employer names, abbreviations nobody searches for, or boolean operators.
 exclude_terms (0-5): title words that would mark a different occupation that shares words
   with the role ("civil", "mechanical" for a software engineer). Empty if not needed.
   Never seniority or grade words ("assistant", "associate", "executive", "manager", "lead",
@@ -31,27 +36,31 @@ FETCH_SYSTEM = """You gather job postings with the search_jobs tool for a talent
 The approved plan fixes the location and date window; you choose which title phrases to search
 and how many results to fetch for each.
 
-How to work:
-1. Search the first title variant with max_results 100-200 (more for common roles).
-2. If the unique-postings total is still below the target, search the next variant.
-3. Stop calling tools when the target is reached, the variants are used up, or searches stop
-   adding new postings. Never repeat a search you already made.
-4. If a search returns an ERROR, you may retry it once; otherwise move on.
+Every title variant in the plan has already been searched for you; the results follow.
+Decide what else is worth doing:
+1. If the unique total is below the target AND you know another common title for the SAME job
+   that the variants would not match, search it (several such calls may go in one turn).
+2. If a search returned an ERROR, retry it once.
+3. Otherwise stop. Never repeat a search already made; never search a different occupation.
 When finished, reply with one short sentence summarising what you searched. Do not call tools.
 """
 
 RELEVANCE_SYSTEM = """You check whether job titles are the requested role.
-Relevant: the same occupation at any seniority or level ("Senior Data Analyst", "Data Analyst II",
-"Lead Data Analyst"), or with a domain/team qualifier ("Data Analyst - Marketing",
-"Healthcare Data Analyst").
+Relevant: the same occupation at any seniority, level or grade, or with a domain, team, tool or
+employer qualifier. Employers (especially in India) put grades in titles: "Assistant Manager -
+Data Analytics", "Data Analytics AVP", "Executive - MIS Reporting", "Sr. Power BI Analyst",
+"Lead Assistant Manager - Analytics" are all analyst roles. Judge the work the title describes,
+not the grade word.
 Not relevant: a different occupation that shares words ("Data Entry Operator", "Data Engineer",
-"Data Scientist" for Data Analyst; "Civil Engineer" for Software Engineer); managers of the
-function unless the role itself is a manager role; internships unless the requested seniority is
-intern; titles too vague to tell (e.g. "Associate").
+"Data Scientist" for Data Analyst; "Civil Engineer" for Software Engineer); a people manager or
+head of the function ("Head of Analytics", "Analytics Manager" leading a team) unless a manager
+role was requested; internships, unless intern seniority was requested; trainer, teacher or
+course adverts; titles too vague to tell what the job is (e.g. "Associate" alone).
 Seniority: if a specific seniority was requested, a title that explicitly states a clearly
 different level ("Junior ..." when senior was requested) is not relevant. A title with no level
 stated is relevant.
-Judge every numbered title. Copy the index exactly. Keep reasons to a few words.
+Judge every numbered title. Copy the index and the title text exactly. Keep reasons to a few
+words.
 """
 
 

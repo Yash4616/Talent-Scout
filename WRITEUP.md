@@ -32,9 +32,13 @@ parses every number in the LLM's text and rejects drafts that cite anything not 
   patching.
 
 **Fetch design:**
-- The model chooses *what* to search and *how much*. Location and date window come from the
-  approved plan, so the model can't drift to a place the user didn't ask for.
-- If the model makes no tool call, or is down, the plan runs directly.
+- Plan, then execute: each round opens with every approved title variant searched in parallel
+  by code. In live runs the Groq model made one search per turn even when asked to batch, which
+  cost a model round-trip per search. The model then sees the results and chooses any further
+  searches, or stops. Location and date window come from the approved plan, so the model
+  can't drift to a place the user didn't ask for.
+- Title-only search keeps results on-role (Data Analyst, Delhi: 17 precise postings instead
+  of 47 mixed ones). The first broaden adds description search.
 
 **Analysis design:**
 - Analysis fans out with `Send` over token-budgeted batches.
@@ -79,8 +83,9 @@ but not yet run; its measured rates will replace this sentence.
   figure can be mistaken for monthly pay.
 - **Wording vs digits.** The grounding check catches invented figures, but not vague verbal
   claims ("most employers").
-- **Throughput.** On free-tier Groq (~8K tokens/min reported), several hundred postings take
-  minutes unless fallback providers absorb the load.
+- **Throughput.** Free-tier Groq allows 8K tokens/min per model. Small batches spill over to
+  the fallback providers, and caches make repeat runs fast, but a first run on several hundred
+  postings still takes minutes.
 
 ## What's next
 

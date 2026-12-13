@@ -13,6 +13,9 @@ APP = str(Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py")
 def test_app_renders_and_reports_missing_keys(monkeypatch, tmp_path):
     # run where no .env exists, so the developer's real keys can't leak into the test
     monkeypatch.chdir(tmp_path)
+    import talent_scout.config as config_mod
+
+    monkeypatch.setattr(config_mod, "PROJECT_ENV", tmp_path / "no.env")
     for key in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "GROQ_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("CHECKPOINT_DB", str(tmp_path / "cp.sqlite"))
@@ -25,4 +28,60 @@ def test_app_renders_and_reports_missing_keys(monkeypatch, tmp_path):
     assert not at.exception
     assert at.title[0].value == "Talent Market Scout"
     assert any("Missing keys" in e.value for e in at.sidebar.error)
+    get_settings.cache_clear()
+
+
+def test_app_runs_a_request_end_to_end_with_fakes(monkeypatch, tmp_path):
+    """Drive the real UI script: example button -> plan review -> approve -> results tabs."""
+    import streamlit as st
+
+    import talent_scout.session as session_mod
+    from talent_scout.graph.builder import build_graph, memory_persistence
+    from talent_scout.graph.context import ScoutContext
+    from talent_scout.schemas.request import HiringRequest
+    from tests.fakes import NOW, FakeJobs, ScriptedLLM, default_handlers, make_postings
+
+    monkeypatch.chdir(tmp_path)
+    import talent_scout.config as config_mod
+
+    monkeypatch.setattr(config_mod, "PROJECT_ENV", tmp_path / "no.env")
+    for key in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "GROQ_API_KEY"):
+        monkeypatch.setenv(key, "test")
+    request = HiringRequest(
+        role="Data Analyst",
+        location_text="Bangalore",
+        city="Bangalore",
+        region="Karnataka",
+        country="in",
+    )
+
+    def fake_build_app(settings=None):
+        graph = build_graph(*memory_persistence())
+
+        def context(review_plan=None):
+            return ScoutContext(
+                llm=ScriptedLLM(default_handlers(request)),
+                jobs=FakeJobs({"data analyst": make_postings(60)}),
+                now=lambda: NOW,
+                fx_lookup=lambda a, b: None,
+                review_plan=review_plan,
+            )
+
+        return graph, context
+
+    monkeypatch.setattr(session_mod, "build_app", fake_build_app)
+    from talent_scout.config import get_settings
+
+    get_settings.cache_clear()
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    next(b for b in at.button if b.label == "Data Analyst, Bangalore").click().run()
+    assert not at.exception
+    assert any("Check the search plan" in s.value for s in at.subheader)
+    next(b for b in at.button if b.label == "Approve and search").click().run()
+    assert not at.exception, at.exception
+    assert [t.label for t in at.tabs] == ["Brief", "Evidence", "How this was made", "Download"]
+    assert any("Findings" in s.value for s in at.subheader)
+    st.cache_resource.clear()
     get_settings.cache_clear()

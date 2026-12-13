@@ -11,7 +11,11 @@ _TEMPLATE = """\
 
 {{ b.summary }}
 
+{% if b.hiring_outlook.sufficient_data -%}
 **Hiring outlook: {{ b.hiring_outlook.label.value }}** ({{ b.hiring_outlook.confidence.value }} confidence). {{ b.hiring_outlook.reason }}
+{%- else -%}
+**Hiring outlook: not enough data to judge.** Too few relevant postings were found; the rubric gives "{{ b.hiring_outlook.label.value }}", which is indicative only. {{ b.hiring_outlook.reason }}
+{%- endif %}
 
 ## Insights
 
@@ -43,6 +47,9 @@ _TEMPLATE = """\
 - **Search broadened:** {{ b.run_notes.broaden_rounds }} time(s). **Plan review:** {{ b.run_notes.plan_review or "n/a" }}
 - **Brief text:** {{ b.run_notes.brief_generation }}; models: {{ b.run_notes.models_used | join(", ") or "none" }}; prompt version {{ b.run_notes.prompt_version }}
 - **Data:** {{ b.run_notes.data_source }}, generated {{ b.run_notes.generated_at.strftime("%Y-%m-%d %H:%M UTC") }}
+{% if b.run_notes.seconds_by_stage -%}
+- **Time by stage (s):** {% for k, v in b.run_notes.seconds_by_stage.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+{% endif -%}
 
 {% if b.run_notes.questions_asked -%}
 **Questions asked**

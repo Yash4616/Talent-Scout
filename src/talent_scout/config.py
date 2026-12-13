@@ -9,15 +9,23 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from dotenv import dotenv_values
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The repo's .env, found from this file, so commands work from any directory; a .env in the
+# working directory (read second) still overrides it.
+PROJECT_ENV = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseSettings):
     # env_ignore_empty: a blank `PRIMARY_MODEL=` line copied from .env.example keeps the default
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_ignore_empty=True,
     )
 
     # Jobs API
@@ -51,6 +59,14 @@ class Settings(BaseSettings):
     groq_tokens_per_minute: int = 7000
     llm_requests_per_second: float = 0.4  # ~24 RPM per provider, under Groq's ~30 RPM free tier
     llm_max_parse_retries: int = 1
+    # gpt-oss models think before answering; "low" cuts their hidden reasoning tokens (and so
+    # latency and the per-minute token budget) for the simple, high-volume extraction and
+    # relevance calls. Planning and the brief keep "medium". Ignored for other models.
+    primary_reasoning_effort: str = "medium"
+    extraction_reasoning_effort: str = "low"
+    # Structured LLM answers are cached by (prompt, schema, model chain): an identical re-run,
+    # e.g. a demo of a request already tried, reuses them. 0 disables.
+    llm_cache_ttl_s: int = 24 * 3600
 
     # Where the graph keeps checkpoints and long-term memory
     checkpoint_db: str = "data/checkpoints.sqlite"
@@ -62,11 +78,11 @@ class Thresholds:
     MIN_RELEVANT_POSTINGS = 30  # "enough postings" gate; same floor as High-confidence salary
     MAX_BROADENS = 2  # spec: broaden at most twice
     MAX_CLARIFY_ROUNDS = 2  # one question round + one follow-up for vague answers
-    MAX_TOOL_CALLS_PER_ROUND = 6
+    MAX_TOOL_CALLS_PER_ROUND = 10  # the plan's variants (up to 8 after broadening) + 2 more
     MAX_BRIEF_ATTEMPTS = 2  # LLM attempts before the deterministic template brief
 
     # --- batching / token budget (Groq free tier is ~8K tokens/min) ---
-    BATCH_TOKEN_BUDGET = 3_000  # estimated input tokens per analysis batch
+    BATCH_TOKEN_BUDGET = 1_600  # estimated input tokens per analysis batch
     DESCRIPTION_CHAR_LIMIT = 1_500
     TITLE_BATCH_SIZE = 60
     MAX_ANALYSED_POSTINGS = 400  # hard ceiling; anything above is recorded, not silently dropped
@@ -77,6 +93,11 @@ class Thresholds:
     PROP_HIGH_MAX_HALFWIDTH = 0.10
     PROP_MED_MIN_N = 15
     PROP_MED_MAX_HALFWIDTH = 0.20
+    # A skill share also needs enough mentions: "2 of 34 postings" is an anecdote, whatever its
+    # interval says. Below SKILL_MIN_POSTINGS a skill is not reported or recommended at all.
+    SKILL_MIN_POSTINGS = 3
+    SKILL_MED_MIN_K = 5
+    SKILL_HIGH_MIN_K = 15
 
     # --- confidence: salary median (bootstrap 95% CI half-width relative to the median) ---
     SAL_HIGH_MIN_K = 30
@@ -102,12 +123,19 @@ class Thresholds:
 @lru_cache
 def get_settings() -> Settings:
     _export_tracing_env()
-    return Settings()
+    return Settings(_env_file=env_files())
 
 
-def _export_tracing_env(path: str = ".env") -> None:
+def env_files() -> tuple[str, ...]:
+    """The repo's .env, then one in the working directory (which wins). Read at call time so
+    tests can point PROJECT_ENV elsewhere."""
+    return (str(PROJECT_ENV), ".env")
+
+
+def _export_tracing_env(path: str | None = None) -> None:
     """pydantic-settings reads .env into Settings only, but LangSmith tracing reads os.environ.
     Export just the LANGSMITH_*/LANGCHAIN_* lines; API keys stay inside Settings."""
+    path = path or next((p for p in reversed(env_files()) if Path(p).exists()), ".env")
     for key, value in dotenv_values(path).items():
         if key.startswith(("LANGSMITH_", "LANGCHAIN_")) and value and key not in os.environ:
             os.environ[key] = value

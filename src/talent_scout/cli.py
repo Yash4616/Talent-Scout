@@ -92,6 +92,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING)
+    # httpx logs full request URLs at INFO, and Adzuna takes its key as a query parameter
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    # Windows consoles and redirected output default to cp1252, which can't print "₹" or "→"
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
     missing = missing_keys()
     if missing:
@@ -112,12 +119,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         request = args.request or input("Hiring request (role, location): ").strip()
         result = session.start(request, args.user, _progress)
+    if result.status == "incomplete":
+        print("This run was interrupted before it finished; continuing from its last step.")
+        result = session.continue_run(_progress)
     scripted = list(args.answer)
     while result.status == "needs_input":
         result = session.resume(_answer_interrupt(result.interrupt, scripted), _progress)
 
     if result.status == "aborted":
-        print(f"\nStopped: {result.values.get('abort_reason')}")
+        print(f"\nStopped: {result.values.get('abort_reason') or 'the run ended without a brief'}")
         return 2
     if result.status == "cancelled":
         print("\nCancelled at plan review.")

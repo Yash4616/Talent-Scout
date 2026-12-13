@@ -4,7 +4,8 @@ Order matters, cheapest first:
 1. cross-post duplicates (code)
 2. location check against Adzuna's area hierarchy (code)
 3. excluded title words from the plan (code)
-4. titles that plainly contain a searched variant: accepted (code)
+4. titles that plainly contain a searched variant: accepted (code), unless they carry a word
+   that often marks a different job (intern, manager, trainer, course...)
 5. everything else: one LLM judgement per DISTINCT title, not per posting, in batches
 """
 
@@ -21,6 +22,7 @@ from talent_scout.analysis.dedupe import (
     matches_any_variant,
     normalize_title,
 )
+from talent_scout.analysis.text import tokens
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import ScoutState
@@ -29,6 +31,53 @@ from talent_scout.prompts.search import relevance_messages
 from talent_scout.schemas.analysis import TitleRelevanceBatch
 
 LOCATION_FILTER_MAX_DROP = 0.8  # dropping more than this suggests a naming mismatch, not data
+
+# A title can contain the searched words and still be a different job: an internship, a manager
+# of the function, or a training-course advert ("Data Analyst Trainer", "Data Analyst Course").
+# Such titles are never auto-accepted; the LLM judges them like any unmatched title.
+REVIEW_WORDS = {
+    "intern",
+    "internship",
+    "trainee",
+    "apprentice",
+    "apprenticeship",
+    "manager",
+    "director",
+    "head",
+    "vp",
+    "trainer",
+    "training",
+    "instructor",
+    "teacher",
+    "faculty",
+    "tutor",
+    "course",
+    "mentor",
+    "lecturer",
+    "professor",
+}
+
+
+def _align(judgements, display: list[str]) -> dict:
+    """Map each verdict to its title. The echoed title text decides; the index is only trusted
+    when it points at that same title, so a model that numbers from 1 cannot shift verdicts
+    onto neighbouring titles. Unmatched verdicts are dropped (those titles stay unverified)."""
+    by_title = {normalize_title(t): i for i, t in enumerate(display)}
+    out = {}
+    for j in judgements:
+        idx = by_title.get(normalize_title(j.title)) if j.title else None
+        index_ok = 0 <= j.index < len(display) and (
+            not j.title or normalize_title(display[j.index]) == normalize_title(j.title)
+        )
+        if idx is None and index_ok:
+            idx = j.index
+        if idx is not None:
+            out.setdefault(idx, j)
+    return out
+
+
+def needs_review(title: str, role: str) -> bool:
+    return bool((tokens(title) & REVIEW_WORDS) - tokens(role))
 
 
 def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
@@ -67,7 +116,11 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         term = has_excluded_term(p.title, plan.exclude_terms)
         if term:
             excluded[p.id] = f"title contains excluded term '{term}'"
-        elif accept_variants and matches_any_variant(p.title, accept_variants):
+        elif (
+            accept_variants
+            and matches_any_variant(p.title, accept_variants)
+            and not needs_review(p.title, resolved.role)
+        ):
             relevant.append(p.id)
         else:
             undecided[normalize_title(p.title)].append(p)
@@ -84,7 +137,7 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
                 role="extraction",
             )
             models.append(res.model)
-            verdict = {j.index: j for j in res.value.judgements if 0 <= j.index < len(chunk)}
+            verdict = _align(res.value.judgements, display)
         except StructuredOutputError as exc:
             verdict = {}
             warnings.append(

@@ -112,12 +112,15 @@ class FetchAttempt(BaseModel):
     """One jobs-API search, kept for the run notes and for debugging."""
 
     round: int
-    source: Literal["agent", "direct"]
+    # plan: the approved variants, searched at the start of a round; agent: a search the model
+    # chose; direct: the fallback when no model could drive the tools
+    source: Literal["plan", "agent", "direct"]
     what: str
     where: str | None
     country_code: str
     max_days_old: int
     distance_km: int | None
+    title_only: bool = False  # True: matched job titles only; False: full-text search
     pages_fetched: int = 0
     returned: int = 0
     total_available: int | None = None

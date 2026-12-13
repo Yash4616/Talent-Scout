@@ -1,4 +1,4 @@
-"""Minimal web UI for the Talent Market Scout Agent.
+"""Web UI for the Talent Market Scout Agent.
 
 Run:  uv run streamlit run app/streamlit_app.py
 
@@ -8,8 +8,11 @@ pending question from the SQLite checkpoint instead of losing the run.
 
 from __future__ import annotations
 
-import json
+import html
 import os
+import time
+import uuid
+from collections import Counter
 
 import streamlit as st
 
@@ -35,6 +38,74 @@ from talent_scout.session import (  # noqa: E402
 
 st.set_page_config(page_title="Talent Market Scout", layout="wide")
 
+EXAMPLES = [
+    "Data Analyst, Bangalore",
+    "Engineer, Texas",
+    "Registered Nurse, London",
+    "Senior Software Engineer, Austin",
+]
+# The outlook measures employer demand pressure; postings say nothing about candidate supply.
+OUTLOOK_STYLE = {
+    "Favourable": (
+        "good",
+        "Low demand pressure: few employers are competing for these candidates.",
+    ),
+    "Competitive": (
+        "mid",
+        "Many employers are hiring this role. Expect to compete for candidates.",
+    ),
+    "Hard to fill": (
+        "bad",
+        "Heavy, broad and fresh demand. Plan for a longer search or a stronger offer.",
+    ),
+}
+
+st.markdown(
+    """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap');
+:root {
+  --ink: #1C2536; --slate: #5A6478; --rule: #D9DEE7; --surface: #F4F6F9;
+  --accent: #2F5BBA; --good: #1F7A5C; --mid: #A86B12; --bad: #A83A32;
+}
+html, body, [class*="css"], .stMarkdown, .stTextInput, .stButton, h1, h2, h3, h4 {
+  font-family: 'Public Sans', system-ui, sans-serif;
+}
+h1 { font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.block-container { max-width: 1120px; padding-top: 2.2rem; }
+.lede { color: var(--slate); font-size: 1.05rem; max-width: 62ch; margin: -0.6rem 0 1.4rem; }
+.verdict {
+  border-left: 6px solid var(--tone); background: var(--surface);
+  padding: 1.1rem 1.4rem 1.2rem; margin: 0.4rem 0 1.2rem; border-radius: 2px 8px 8px 2px;
+}
+.verdict .where { color: var(--slate); font-size: 0.95rem; margin-bottom: 0.15rem; }
+.verdict .label {
+  color: var(--tone); font-size: 2.6rem; font-weight: 700; line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.verdict .meaning { color: var(--ink); font-size: 1.02rem; margin: 0.35rem 0 0.5rem; max-width: 70ch; }
+.verdict .reason { color: var(--slate); font-size: 0.95rem; max-width: 75ch; }
+.tone-none { --tone: var(--slate); }
+.tone-good { --tone: var(--good); } .tone-mid { --tone: var(--mid); } .tone-bad { --tone: var(--bad); }
+.figures { display: flex; flex-wrap: wrap; gap: 0; border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule); margin-bottom: 1.2rem; }
+.figure { flex: 1 1 150px; padding: 0.8rem 1rem 0.8rem 0; }
+.figure + .figure { padding-left: 1rem; border-left: 1px solid var(--rule); }
+.figure .n { font-size: 1.6rem; font-weight: 600; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
+.figure .k { font-size: 0.85rem; color: var(--slate); }
+.conf { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.05rem 0.5rem;
+  border-radius: 999px; border: 1px solid currentColor; }
+.conf-High { color: var(--good); } .conf-Medium { color: var(--mid); } .conf-Low { color: var(--bad); }
+.insight { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+.insight .t { color: var(--ink); font-size: 1rem; }
+.insight .why { color: var(--slate); font-size: 0.85rem; margin-top: 0.2rem; }
+.summary { font-size: 1.08rem; line-height: 1.6; color: var(--ink); max-width: 75ch; }
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
 
 @st.cache_resource
 def _app():
@@ -59,39 +130,67 @@ def _missing_keys() -> list[str]:
 
 
 def _run(fn, *args) -> RunResult:
-    with st.status("Working...", expanded=True) as status:
+    """Run the graph until it pauses or finishes, listing each step with the time it ended."""
+    started = time.perf_counter()
+    with st.status("Working on it. Keep this tab open until it finishes.", expanded=True) as status:
 
         def on_event(node: str, update: dict) -> None:
             label = NODE_LABELS.get(node, node)
             if node == "process_postings":
                 label += f": {len(update.get('relevant_ids', []))} relevant"
-            status.write(label)
+            elif node in ("run_tools", "fetch_direct"):
+                label += f": {len(update.get('postings') or {})} new"
+            elapsed = time.perf_counter() - started
+            status.update(label=f"{label} ({elapsed:.0f} s)")
+            status.write(f"{label}  \n<small>{elapsed:.1f} s</small>", unsafe_allow_html=True)
 
         result = fn(*args, on_event)
-        status.update(
-            label="Paused for your input" if result.status == "needs_input" else "Finished",
-            state="complete",
-        )
+        elapsed = time.perf_counter() - started
+        done = "Paused for your input" if result.status == "needs_input" else "Finished"
+        status.update(label=f"{done} after {elapsed:.0f} s", state="complete", expanded=False)
     return result
+
+
+def _start(raw: str) -> None:
+    st.query_params["thread"] = session.thread_id
+    st.session_state["result"] = _run(session.start, raw, user_id)
+    st.rerun()
 
 
 # ---- sidebar ------------------------------------------------------------------------------------
 with st.sidebar:
     st.header("Settings")
-    user_id = st.text_input("User id (for remembered preferences)", value="demo-user")
+    # A per-browser-session default, so one visitor's saved currency or plan-review choice is
+    # not applied to the next visitor of a shared deployment.
+    if "user_id" not in st.session_state:
+        st.session_state["user_id"] = f"visitor-{uuid.uuid4().hex[:8]}"
+    user_id = st.text_input(
+        "User id (for remembered preferences)",
+        key="user_id",
+        help="Preferences such as currency are remembered per user id. Use the same id to get "
+        "them back in a later visit.",
+    )
     review_plan = st.toggle(
         "Review the search plan before fetching", value=_saved_review_pref(user_id)
     )
-    if st.button("Start a new run"):
+    if st.button("Start a new run", use_container_width=True):
         st.query_params.clear()
         st.session_state.pop("result", None)
         st.rerun()
     missing = _missing_keys()
     if missing:
         st.error("Missing keys: " + ", ".join(missing) + ". Add them to .env (or app secrets).")
+    st.caption(
+        "Data: live postings from the Adzuna jobs API. Every number in a brief is computed "
+        "from those postings and checked before it is shown."
+    )
 
 st.title("Talent Market Scout")
-st.caption("Turns a hiring request into an evidence-backed market brief from live job postings.")
+st.markdown(
+    '<p class="lede">Type a role and a place. The agent reads live job postings and returns '
+    "a hiring brief: demand, pay, skills and how hard the role will be to fill.</p>",
+    unsafe_allow_html=True,
+)
 
 session = _session(review_plan)
 result: RunResult | None = st.session_state.get("result")
@@ -100,27 +199,34 @@ if result is None and "thread" in st.query_params:
 
 # ---- start --------------------------------------------------------------------------------------
 if result is None:
+    blocked = bool(_missing_keys())
     with st.form("request"):
         raw = st.text_input("Hiring request", placeholder="e.g. Data Analyst, Bangalore")
-        go = st.form_submit_button("Research this role", disabled=bool(_missing_keys()))
+        go = st.form_submit_button("Research this role", type="primary", disabled=blocked)
+    st.caption("Or try one of these")
+    cols = st.columns(len(EXAMPLES))
+    for col, example in zip(cols, EXAMPLES, strict=True):
+        if col.button(example, use_container_width=True, disabled=blocked):
+            _start(example)
     if go and raw.strip():
-        st.query_params["thread"] = session.thread_id
-        result = _run(session.start, raw.strip(), user_id)
-        st.session_state["result"] = result
-        st.rerun()
+        _start(raw.strip())
     st.stop()
 
 # ---- pauses -------------------------------------------------------------------------------------
 if result.status == "needs_input":
     payload = result.interrupt
     if payload["type"] == "clarify":
-        st.subheader(f"A few questions first (round {payload['round']})")
-        st.write(f"Request: **{payload['request']}**")
+        st.subheader("A few questions before searching")
+        st.write(
+            f"Your request, **{payload['request']}**, can be read more than one way. "
+            "Pick an answer, or type your own to override it."
+        )
         with st.form("clarify"):
             answers = {}
             for q in payload["questions"]:
                 st.markdown(
-                    f"**{q['question']}**  \n<small>{q['why']}</small>", unsafe_allow_html=True
+                    f"**{html.escape(q['question'])}**  \n<small>{html.escape(q['why'])}</small>",
+                    unsafe_allow_html=True,
                 )
                 # The free-text box is always shown: widgets inside a form don't rerun the script
                 # until submit, so a box revealed by picking "Other" would arrive empty.
@@ -140,36 +246,54 @@ if result.status == "needs_input":
                     key=f"o_{q['id']}",
                 )
                 answers[q["id"]] = typed.strip() or choice
-            if st.form_submit_button("Continue"):
+            if st.form_submit_button("Continue", type="primary"):
                 st.session_state["result"] = _run(session.resume, answers)
                 st.rerun()
     elif payload["type"] == "review_plan":
         plan = payload["plan"]
-        st.subheader("Review the search plan")
+        st.subheader("Check the search plan")
+        st.write(
+            f"Searching **{html.escape(plan.get('location_label') or plan['where'] or 'the whole country')}**. "
+            "Edit anything below, or approve it as it is."
+        )
         if payload.get("error"):
             st.error(payload["error"])
         with st.form("plan"):
-            variants = st.text_area(
-                "Title variants (one per line)", "\n".join(plan["title_variants"])
+            left, right = st.columns([3, 2])
+            variants = left.text_area(
+                "Job titles to search, one per line",
+                "\n".join(plan["title_variants"]),
+                height=150,
+                help="Each line is matched against job titles. Every word must appear, so "
+                "'data analyst' also finds 'Senior Data Analyst'.",
             )
-            exclude = st.text_input(
-                "Exclude title words (comma-separated)", ", ".join(plan["exclude_terms"])
+            exclude = right.text_area(
+                "Skip titles containing (one per line)",
+                "\n".join(plan["exclude_terms"]),
+                height=150,
+                help="Words that mark a different job, e.g. 'engineer' when researching analysts.",
             )
             c1, c2, c3 = st.columns(3)
-            days = c1.number_input("Max posting age (days)", 1, 120, plan["max_days_old"])
-            target = c2.number_input("Target postings", 10, 400, plan["target_postings"])
-            radius = c3.number_input("Radius km (0 = none)", 0, 250, plan["distance_km"] or 0)
-            st.caption(f"Location: {plan['where'] or 'whole country'} ({plan['country_code']})")
+            days = c1.number_input("Posted in the last (days)", 1, 120, plan["max_days_old"])
+            target = c2.number_input("Postings to aim for", 10, 400, plan["target_postings"])
+            radius = c3.number_input("Radius in km (0 = none)", 0, 250, plan["distance_km"] or 0)
+            title_only = st.checkbox(
+                "Match job titles only (more precise; turn off to search descriptions too)",
+                value=plan.get("title_only", True),
+            )
             approve, cancel = st.columns(2)
-            ok = approve.form_submit_button("Approve and fetch", type="primary")
-            stop = cancel.form_submit_button("Cancel run")
+            ok = approve.form_submit_button(
+                "Approve and search", type="primary", use_container_width=True
+            )
+            stop = cancel.form_submit_button("Cancel run", use_container_width=True)
         if ok:
             changes = {
                 "title_variants": [v.strip() for v in variants.splitlines() if v.strip()],
-                "exclude_terms": [w.strip() for w in exclude.split(",") if w.strip()],
+                "exclude_terms": [w.strip() for w in exclude.splitlines() if w.strip()],
                 "max_days_old": int(days),
                 "target_postings": int(target),
                 "distance_km": int(radius) or None,
+                "title_only": bool(title_only),
             }
             changed = {k: v for k, v in changes.items() if v != plan.get(k)}
             decision = {"action": "edit", "changes": changed} if changed else "approve"
@@ -181,57 +305,227 @@ if result.status == "needs_input":
     st.stop()
 
 # ---- end states ---------------------------------------------------------------------------------
+if result.status == "incomplete":
+    # The page was refreshed (or the server restarted) while the agent was working. Everything
+    # up to the last finished step is in the checkpoint, so carry on from there.
+    st.info("This run was interrupted before it finished. Its progress so far is saved.")
+    if st.button("Continue the run", type="primary"):
+        st.session_state["result"] = _run(session.continue_run)
+        st.rerun()
+    st.stop()
 if result.status == "aborted":
-    st.error(result.values.get("abort_reason") or "The run stopped.")
+    st.error(result.values.get("abort_reason") or "The run stopped before producing a brief.")
     st.stop()
 if result.status == "cancelled":
-    st.info("Run cancelled at plan review.")
+    st.info("Run cancelled at plan review. Start a new run from the sidebar.")
     st.stop()
 
 brief = result.values["brief"]
 notes = brief.run_notes
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Relevant postings", notes.postings_relevant)
-c2.metric("Analysed in depth", notes.postings_analysed)
-c3.metric("Hiring outlook", brief.hiring_outlook.label.value)
+outlook = brief.hiring_outlook
+tone, meaning = OUTLOOK_STYLE.get(outlook.label.value, ("mid", ""))
+headline = outlook.label.value
+if not outlook.sufficient_data:
+    tone, headline = "none", "Not enough data"
+    meaning = (
+        f"Only {notes.postings_relevant} relevant postings were found, too few to judge how hard "
+        f"this role is to hire for. The rubric would say {outlook.label.value}; treat that as a "
+        "guess."
+    )
+
+st.markdown(
+    f"""
+<div class="verdict tone-{tone}">
+  <div class="where">{html.escape(brief.role)} in {html.escape(brief.location)}</div>
+  <div class="label">{html.escape(headline)}</div>
+  <div class="meaning">{html.escape(meaning)}
+    <span class="conf conf-{outlook.confidence.value}">{outlook.confidence.value} confidence</span></div>
+  <div class="reason">{html.escape(outlook.reason)}</div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
+
 band = brief.recommendations.salary_band
-c4.metric("Median pay", f"{band.currency} {band.median:,.0f}" if band else "n/a")
+figures = [
+    (f"{notes.postings_relevant:,}", "relevant postings"),
+    (f"{notes.postings_analysed:,}", "read in depth"),
+    (f"{band.currency} {band.median:,.0f}" if band else "Not enough data", "median yearly pay"),
+    (
+        ", ".join(s.skill for s in brief.recommendations.lead_skills[:3]) or "n/a",
+        "most requested skills",
+    ),
+]
+st.markdown(
+    '<div class="figures">'
+    + "".join(
+        f'<div class="figure"><div class="n">{html.escape(n)}</div>'
+        f'<div class="k">{html.escape(k)}</div></div>'
+        for n, k in figures
+    )
+    + "</div>",
+    unsafe_allow_html=True,
+)
 if not notes.enough_postings:
-    st.warning("Below the reliability threshold: findings are directional.")
+    st.warning(
+        f"Only {notes.postings_relevant} relevant postings were found, below the 30 needed for "
+        "reliable figures. Treat the findings as directional."
+    )
 
-st.markdown(result.values["brief_markdown"])
-d1, d2 = st.columns(2)
-d1.download_button(
-    "Download JSON", brief.model_dump_json(indent=2), "brief.json", "application/json"
-)
-d2.download_button(
-    "Download Markdown", result.values["brief_markdown"], "brief.md", "text/markdown"
+tab_brief, tab_evidence, tab_notes, tab_files = st.tabs(
+    ["Brief", "Evidence", "How this was made", "Download"]
 )
 
-with st.expander("Evidence: relevant postings"):
+with tab_brief:
+    st.markdown(f'<p class="summary">{html.escape(brief.summary)}</p>', unsafe_allow_html=True)
+    st.subheader("Findings")
+    st.markdown(
+        "".join(
+            f'<div class="insight"><div class="t">{html.escape(i.text)} '
+            f'<span class="conf conf-{i.confidence.value}">{i.confidence.value}</span></div>'
+            f'<div class="why">{html.escape(i.confidence_reason)}. '
+            f"Based on {i.n_postings} postings.</div></div>"
+            for i in brief.insights
+        ),
+        unsafe_allow_html=True,
+    )
+    st.subheader("Recommendations")
+    rec = brief.recommendations
+    r1, r2 = st.columns(2)
+    with r1:
+        st.markdown(f"**Job title:** {rec.suggested_title}")
+        st.caption(rec.title_basis)
+        if band:
+            st.markdown(
+                f"**Salary band:** {band.currency} {band.low:,.0f} to {band.high:,.0f} a year "
+                f"(median {band.median:,.0f})"
+            )
+        else:
+            st.markdown("**Salary band:** not recommended")
+        st.caption(rec.salary_note)
+    with r2:
+        st.markdown("**Lead the job description with**")
+        if rec.lead_skills:
+            st.dataframe(
+                [
+                    {"Skill": s.skill, "Share of postings": s.share, "Postings": s.postings}
+                    for s in rec.lead_skills
+                ],
+                column_config={
+                    "Share of postings": st.column_config.ProgressColumn(
+                        format="percent", min_value=0.0, max_value=1.0
+                    )
+                },
+                hide_index=True,
+                use_container_width=True,
+            )
+        else:
+            st.caption("No skill was mentioned often enough to recommend.")
+    with st.expander("Signals behind the outlook"):
+        for s in outlook.signals:
+            st.markdown(f"- {s}")
+        st.caption(
+            "The outlook measures employer demand pressure from postings. No candidate-supply "
+            "data is available."
+        )
+
+with tab_evidence:
     postings = result.values.get("postings") or {}
     rows = [
         {
-            "id": p.id,
-            "title": p.title,
-            "company": p.company,
-            "location": p.location_display,
-            "posted": p.created.date() if p.created else None,
-            "url": p.url,
+            "Title": p.title,
+            "Company": p.company,
+            "Location": p.location_display,
+            "Posted": p.created.date() if p.created else None,
+            "Link": p.url,
         }
         for pid in result.values.get("relevant_ids", [])
         if (p := postings.get(pid))
     ]
-    st.dataframe(rows, use_container_width=True)
-with st.expander("Raw state (debug)"):
-    st.code(
-        json.dumps(
-            {
-                "thread": session.thread_id,
-                "excluded": result.values.get("excluded"),
-                "warnings": notes.warnings,
-            },
-            indent=1,
-            default=str,
-        )[:20000]
+    st.caption(f"{len(rows)} postings counted in this brief. Each figure can be traced to them.")
+    st.dataframe(
+        rows,
+        column_config={"Link": st.column_config.LinkColumn(display_text="Open posting")},
+        hide_index=True,
+        use_container_width=True,
     )
+    excluded = result.values.get("excluded") or {}
+    if excluded:
+        reasons = Counter(r.split(":")[0] for r in excluded.values())
+        st.markdown("**Left out**")
+        st.dataframe(
+            [{"Reason": r, "Postings": n} for r, n in reasons.most_common()],
+            hide_index=True,
+        )
+
+with tab_notes:
+    a, b = st.columns(2)
+    with a:
+        st.markdown("**Assumptions**")
+        for x in notes.assumptions:
+            st.markdown(f"- {x}")
+        if notes.questions_asked:
+            st.markdown("**Your answers**")
+            for q in notes.questions_asked:
+                st.markdown(f"- {q.question} **{q.answer}**")
+    with b:
+        if notes.seconds_by_stage:
+            st.markdown("**Time by stage**")
+            longest = max(notes.seconds_by_stage.values()) or 1
+            st.dataframe(
+                [{"Stage": k, "Seconds": v} for k, v in notes.seconds_by_stage.items()],
+                column_config={
+                    "Seconds": st.column_config.ProgressColumn(
+                        format="%.1f s", min_value=0.0, max_value=float(longest)
+                    )
+                },
+                hide_index=True,
+                use_container_width=True,
+            )
+        if notes.warnings:
+            st.markdown("**Warnings**")
+            for w in notes.warnings:
+                st.markdown(f"- {w}")
+    st.markdown("**Searches made**")
+    st.dataframe(
+        [
+            {
+                "Round": f.round,
+                "Search": f.what,
+                "Titles only": f.title_only,
+                "Location": f.where or "whole country",
+                "Days": f.max_days_old,
+                "Returned": f.returned,
+                "Available": f.total_available,
+                "Error": f.error or "",
+            }
+            for f in notes.fetch_attempts
+        ],
+        hide_index=True,
+        use_container_width=True,
+    )
+    st.caption(
+        f"Plan review: {notes.plan_review or 'n/a'}. Brief text: {notes.brief_generation}. "
+        f"Models: {', '.join(notes.models_used) or 'none'}. Prompt version "
+        f"{notes.prompt_version}. Thread {session.thread_id}."
+    )
+
+with tab_files:
+    st.write("The JSON holds every figure with the ids of the postings behind it.")
+    d1, d2 = st.columns(2)
+    d1.download_button(
+        "Download brief (JSON)",
+        brief.model_dump_json(indent=2),
+        "brief.json",
+        "application/json",
+        use_container_width=True,
+    )
+    d2.download_button(
+        "Download brief (Markdown)",
+        result.values["brief_markdown"],
+        "brief.md",
+        "text/markdown",
+        use_container_width=True,
+    )
+    with st.expander("Preview the Markdown"):
+        st.markdown(result.values["brief_markdown"])

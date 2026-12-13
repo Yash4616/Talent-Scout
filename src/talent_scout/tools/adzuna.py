@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import time
 from dataclasses import dataclass, field
@@ -25,6 +26,10 @@ from talent_scout.infra.ratelimit import SlidingWindowLimiter
 from talent_scout.schemas.plan import SearchPlan
 from talent_scout.schemas.posting import Posting
 
+# httpx logs every request URL at INFO, and Adzuna takes app_id/app_key as query parameters:
+# keep those lines out of any log, whatever level the application configures.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 PER_PAGE = 50
 RETRYABLE = {"rate_limited", "timeout", "server", "network"}
 
@@ -152,8 +157,13 @@ class AdzunaClient:
         max_days_old: int,
         distance_km: int | None,
         max_results: int,
+        title_only: bool = False,
     ) -> SearchResult:
-        params: dict = {"what": what, "max_days_old": max_days_old, "results_per_page": PER_PAGE}
+        # title_only matches the words in the job TITLE only. Measured for "data analyst" in
+        # Delhi (50 km, 30 days): 17 postings, all analyst roles, versus 47 for a full-text search
+        # that also returned data engineers and compliance roles.
+        key = "title_only" if title_only else "what"
+        params: dict = {key: what, "max_days_old": max_days_old, "results_per_page": PER_PAGE}
         if where:
             params["where"] = where
             if distance_km:
@@ -184,6 +194,27 @@ class AdzunaClient:
         return result
 
 
+def search_plan(client, plan: SearchPlan, what: str, max_results: int) -> SearchResult:
+    """One search in the plan's location and window. If the region-qualified location finds
+    nothing, the bare city is tried once, in case the API doesn't know that spelling."""
+
+    def run(where: str | None) -> SearchResult:
+        return client.search(
+            country=plan.country_code,
+            what=what,
+            where=where,
+            max_days_old=plan.max_days_old,
+            distance_km=plan.distance_km,
+            max_results=max_results,
+            title_only=plan.title_only,
+        )
+
+    result = run(plan.query_where)
+    if plan.where_qualifier and not result.error and not result.total_available:
+        result = run(plan.where)
+    return result
+
+
 class SearchJobsInput(BaseModel):
     what: str = Field(description="One job-title search phrase, e.g. 'data analyst'")
     max_results: int = Field(
@@ -202,15 +233,9 @@ def make_search_jobs_tool(client: AdzunaClient, plan: SearchPlan) -> BaseTool:
     @tool("search_jobs", args_schema=SearchJobsInput, response_format="content_and_artifact")
     def search_jobs(what: str, max_results: int = 100) -> tuple[str, SearchResult]:
         """Search live job postings (Adzuna) for one job-title phrase in the plan's location and
-        date window. Returns how many postings were found and how many exist in total."""
-        result = client.search(
-            country=plan.country_code,
-            what=what,
-            where=plan.where,
-            max_days_old=plan.max_days_old,
-            distance_km=plan.distance_km,
-            max_results=max_results,
-        )
+        date window. Several calls in one turn run in parallel. Returns how many postings were
+        found and how many exist in total."""
+        result = search_plan(client, plan, what, max_results)
         content = (
             f"search '{what}': fetched {len(result.postings)} postings "
             f"({result.pages_fetched} page(s)); Adzuna reports {result.total_available} total."

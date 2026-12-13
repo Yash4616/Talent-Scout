@@ -14,16 +14,22 @@ from talent_scout.schemas.common import Confidence
 from talent_scout.schemas.stats import SalaryStats
 
 
-def proportion_confidence(k: int, n: int) -> tuple[Confidence, str]:
+def proportion_confidence(
+    k: int, n: int, min_k_high: int = 0, min_k_medium: int = 0
+) -> tuple[Confidence, str]:
+    """`min_k_*` add a floor on the count itself, for shares that are claims about a thing being
+    asked for (skills): a narrow interval around 2 mentions is still only 2 mentions."""
     if n <= 0:
         return Confidence.LOW, "no postings to measure"
     lo, hi = wilson_interval(k, n)
     half = (hi - lo) / 2
     basis = f"{k} of {n} postings; 95% CI {lo:.0%}-{hi:.0%}"
-    if n >= T.PROP_HIGH_MIN_N and half <= T.PROP_HIGH_MAX_HALFWIDTH:
+    if n >= T.PROP_HIGH_MIN_N and half <= T.PROP_HIGH_MAX_HALFWIDTH and k >= min_k_high:
         return Confidence.HIGH, basis
-    if n >= T.PROP_MED_MIN_N and half <= T.PROP_MED_MAX_HALFWIDTH:
+    if n >= T.PROP_MED_MIN_N and half <= T.PROP_MED_MAX_HALFWIDTH and k >= min_k_medium:
         return Confidence.MEDIUM, basis
+    if k < min_k_medium:
+        return Confidence.LOW, basis + " (few mentions)"
     return Confidence.LOW, basis + " (wide interval or small sample)"
 
 

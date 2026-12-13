@@ -82,11 +82,39 @@ class ParsedPay:
     period: PayPeriod
 
 
+# Thousands may be grouped with commas (50,000; Indian 6,00,000), spaces or apostrophes
+# (45 000 zł, CHF 120'000) or, in continental Europe and Brazil, dots (€50.000).
 _NUM = re.compile(
-    r"(?<![:\d])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
+    r"(?<![:\d])(?<!\d[.,])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d{1,3}(?:[ \u00a0\u202f']\d{3})+"
+    r"|\d{1,3}(?:\.\d{3})+(?![\d,])|\d+(?:\.\d+)?)\s*"
     r"(k\b|lpa\b|lakhs?\b|lacs?\b|l\b|cr\b|crores?\b|million\b|mn\b)?",
     re.IGNORECASE,
 )
+DOT_THOUSANDS = {"EUR", "PLN", "BRL", "CHF", "ZAR"}  # "50.000" is fifty thousand there
+# "3-5 years", "2 to 4 yrs": the first number is experience, not pay
+_EXPERIENCE_RANGE_AFTER = re.compile(
+    r"\s*(-|\u2013|to)\s*\d+\s*\+?\s*(years?|yrs?)\b", re.IGNORECASE
+)
+_SYMBOLS = [
+    (re.compile(r"₹|\bRs\.?|\bINR\b", re.I), {"INR"}),
+    (re.compile(r"£|\bGBP\b", re.I), {"GBP"}),
+    (re.compile(r"€|\bEUR\b", re.I), {"EUR"}),
+    (re.compile(r"\$|\bUSD\b"), {"USD", "AUD", "CAD", "NZD", "SGD", "MXN"}),
+    (re.compile(r"\bR\$|\bBRL\b"), {"BRL"}),
+    (re.compile(r"zł|\bPLN\b", re.I), {"PLN"}),
+    (re.compile(r"\bCHF\b"), {"CHF"}),
+]
+
+
+def stated_currencies(text: str) -> set[str]:
+    """Currencies a pay text names explicitly ("$" could be any dollar currency)."""
+    out: set[str] = set()
+    for pattern, codes in _SYMBOLS:
+        if pattern.search(text):
+            out |= codes
+    return out
+
+
 # numbers that are not pay: "15% bonus", "40 hours/week", "401(k)", "3 years", "5 days"
 _NOT_PAY_AFTER = re.compile(
     r"\s*(%|percent|\(k\)|hours?\b|hrs?\b(?!\s*\))|days?\b|weeks?\b|months?\b|years?\b|yrs?\b"
@@ -110,23 +138,55 @@ _MULT = {
     "mn": 1e6,
 }
 _PERIODS = [
-    (re.compile(r"\b(per\s+hour|an\s+hour|hourly|/\s*h(ou)?r\b|p\.?h\.?\b)", re.I), PayPeriod.HOUR),
+    (
+        re.compile(
+            r"\b(per\s+hour|an\s+hour|hourly|pro\s+stunde|stündlich|de\s+l.heure|por\s+hora|/\s*h(ou)?r\b|p\.?h\.?\b)",
+            re.I,
+        ),
+        PayPeriod.HOUR,
+    ),
     (re.compile(r"\b(per\s+day|daily|/\s*day\b|a\s+day)", re.I), PayPeriod.DAY),
     (re.compile(r"\b(per\s+week|weekly|/\s*w(ee)?k\b)", re.I), PayPeriod.WEEK),
     (
-        re.compile(r"\b(per\s+month|monthly|/\s*mo(nth)?\b|p\.?m\.?\b(?!\s*(ist|est|gmt)))", re.I),
+        re.compile(
+            r"\b(per\s+month|monthly|monatlich|pro\s+monat|par\s+mois|mensuel|al\s+mes|mensual|miesięcznie|/\s*mo(nth)?\b|p\.?m\.?\b(?!\s*(ist|est|gmt)))",
+            re.I,
+        ),
         PayPeriod.MONTH,
     ),
     (
         re.compile(
-            r"\b(per\s+(year|annum)|annual(ly)?|yearly|/\s*y(ea)?r\b|p\.?a\.?\b|lpa\b|ctc)", re.I
+            r"\b(per\s+(year|annum)|annual(ly)?|yearly|jährlich|pro\s+jahr|par\s+an\b|annuel|al\s+año|anual|rocznie|/\s*y(ea)?r\b|p\.?a\.?\b|lpa\b|ctc)",
+            re.I,
         ),
         PayPeriod.YEAR,
     ),
 ]
 
 
-def parse_salary_text(text: str) -> ParsedPay | None:
+def _number(raw: str, currency: str | None) -> float:
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", raw):
+        # "50.000": thousands in continental formats; elsewhere read it as a decimal (50.0)
+        return float(raw.replace(".", "")) if currency in DOT_THOUSANDS else float(raw)
+    return float(re.sub(r"[,\s\u00a0\u202f']", "", raw))
+
+
+def _closest_period(text: str, anchor: int) -> PayPeriod:
+    """The period phrase nearest the pay figure wins ("₹6,00,000 per annum, shift 2 pm to
+    11 pm" is yearly; "$100,000 per year, 40 hours per week" is yearly)."""
+    best, best_dist = PayPeriod.UNKNOWN, None
+    for pattern, period in _PERIODS:
+        for m in pattern.finditer(text):
+            before = text[max(0, m.start() - 4) : m.start()]
+            if period is PayPeriod.MONTH and re.search(r"\b([1-9]|1[0-2])\s*$", before):
+                continue  # "2 pm" is a clock time
+            dist = abs(m.start() - anchor)
+            if best_dist is None or dist < best_dist:
+                best, best_dist = period, dist
+    return best
+
+
+def parse_salary_text(text: str, currency: str | None = None) -> ParsedPay | None:
     """Parse a quoted pay figure such as '₹8-12 LPA', '$45/hr', '£30,000 - £35,000', '$120k'.
 
     Returns None when no usable number is present. A shared suffix applies to a bare number on
@@ -137,32 +197,35 @@ def parse_salary_text(text: str) -> ParsedPay | None:
     """
     if not text:
         return None
-    found = []
+    named = stated_currencies(text)
+    if currency and named and currency not in named:
+        return None  # pay quoted in another currency ("$120k" on an Indian posting)
+    found, anchor = [], 0
     for m in _NUM.finditer(text):
         raw, suffix = m.group(1), (m.group(2) or "").lower()
         if not suffix and _NOT_PAY_AFTER.match(text, m.end(1)):
             continue
+        if _EXPERIENCE_RANGE_AFTER.match(text, m.end(1)):
+            continue
         try:
-            value = float(raw.replace(",", ""))
+            value = _number(raw, currency)
         except ValueError:
             continue
         if not suffix and value <= 12 and _CLOCK_AFTER.match(text, m.end(1)):
             continue
         found.append((value, suffix))
+        anchor = m.end()
+        if len(found) == 2:
+            break
     if not found:
         return None
-    found = found[:2]
     shared = next((s for _, s in reversed(found) if s), "")
     values = [v * _MULT.get(s or (shared if v < 1000 else ""), 1) for v, s in found]
     if any(v <= 0 for v in values):
         return None
     if max(values) / min(values) > RANGE_MAX_RATIO:
         return None
-    period = PayPeriod.UNKNOWN
-    for pattern, p in _PERIODS:
-        if pattern.search(text):
-            period = p
-            break
+    period = _closest_period(text, anchor)
     if shared == "lpa":
         period = PayPeriod.YEAR
     return ParsedPay(low=min(values), high=max(values), period=period)
@@ -187,7 +250,7 @@ def observe(posting: Posting, extraction: PostingExtraction | None, currency: st
         low = posting.salary_min or posting.salary_max
         high = posting.salary_max or posting.salary_min
     elif extraction and extraction.salary_text:
-        parsed = parse_salary_text(extraction.salary_text)
+        parsed = parse_salary_text(extraction.salary_text, currency)
         if parsed:
             low, high, source = parsed.low, parsed.high, "text"
             stated_period = parsed.period
@@ -241,6 +304,9 @@ def summarise(
             )
             for o in observations
         ]
+    # Disclosure counts every posting that states pay, before outliers or unusable figures are
+    # removed from the pay statistics: an outlier was still disclosed.
+    disclosed_any = len(observations) + sum(o.unparseable for o in outcomes)
     outliers = 0
     if len(observations) >= Thresholds.SAL_OUTLIER_MIN_K:
         lo, hi = tukey_fences([o.midpoint for o in observations])
@@ -252,7 +318,8 @@ def summarise(
         currency=currency,
         analysed_postings=analysed,
         disclosed_postings=len(observations),
-        disclosure_share=(len(observations) / analysed) if analysed else None,
+        pay_stated_postings=min(disclosed_any, analysed),
+        disclosure_share=(min(disclosed_any, analysed) / analysed) if analysed else None,
         predicted_excluded=sum(o.predicted_excluded for o in outcomes),
         unparseable=sum(o.unparseable for o in outcomes),
         outliers_removed=outliers,

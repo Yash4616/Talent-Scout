@@ -20,7 +20,7 @@ from talent_scout.analysis.aggregate import compute_market_stats
 from talent_scout.analysis.confidence import demand_confidence
 from talent_scout.analysis.insights import build_insights as build_insight_list
 from talent_scout.analysis.outlook import assess_outlook
-from talent_scout.analysis.skills import skill_key, unknown_skill_strings
+from talent_scout.analysis.skills import mentioned_in, skill_key, unknown_skill_strings
 from talent_scout.analysis.text import contains_verbatim
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
@@ -33,7 +33,9 @@ from talent_scout.schemas.common import WorkMode
 from talent_scout.schemas.posting import Posting
 
 CACHE_NS = "extraction"
-MAX_POSTINGS_PER_BATCH = 20  # also bounds output tokens per call
+# Small batches: each call stays well inside one model's per-minute token budget, so batches run
+# side by side (spilling over to the next provider when one is busy) instead of queueing.
+MAX_POSTINGS_PER_BATCH = 8  # also bounds output tokens per call
 
 
 def _cache_key(p: Posting) -> str:
@@ -99,14 +101,42 @@ def fan_out_batches(state: ScoutState) -> list[Send] | str:
     return sends or "canonicalize_skills"
 
 
+WORK_MODE_WORDS = {
+    WorkMode.REMOTE: ("remote", "work from home", "wfh", "home based", "home-based", "anywhere"),
+    WorkMode.HYBRID: ("hybrid",),
+    WorkMode.ONSITE: (
+        "on-site",
+        "onsite",
+        "on site",
+        "in office",
+        "in-office",
+        "office based",
+        "office-based",
+        "work from office",
+        "wfo",
+    ),
+}
+
+
+def _states_work_mode(mode: WorkMode, evidence: str) -> bool:
+    text = evidence.lower()
+    return any(word in text for word in WORK_MODE_WORDS.get(mode, ()))
+
+
 def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction, int]:
-    """Drop every extracted fact whose evidence is not a verbatim quote of the posting."""
+    """Drop every extracted fact whose evidence is not a verbatim quote of the posting, or
+    whose quote does not actually say what is claimed (skill name, work-mode word)."""
     source = f"{posting.title}\n{posting.description}"
-    skills = [s for s in item.skills if contains_verbatim(s.evidence, source)]
+    skills = [
+        s
+        for s in item.skills
+        if contains_verbatim(s.evidence, source) and mentioned_in(s.name, s.evidence)
+    ]
     drops = len(item.skills) - len(skills)
     update: dict[str, Any] = {"skills": skills}
-    if item.work_mode is not WorkMode.UNKNOWN and not contains_verbatim(
-        item.work_mode_evidence, source
+    if item.work_mode is not WorkMode.UNKNOWN and not (
+        contains_verbatim(item.work_mode_evidence, source)
+        and _states_work_mode(item.work_mode, item.work_mode_evidence or "")
     ):
         update.update(work_mode=WorkMode.UNKNOWN, work_mode_evidence=None)
         drops += 1
@@ -213,12 +243,14 @@ def compute_stats(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         and a.where == plan.where
         and a.max_days_old == plan.max_days_old
         and a.distance_km == plan.distance_km
+        and a.title_only == plan.title_only
     ]
     stats = compute_market_stats(
         relevant=relevant,
         analysed_ids=state.get("analysis_ids") or [],
         extractions=state.get("extractions") or {},
         skill_map=state.get("skill_map") or {},
+        role=resolved.role,
         local_currency=resolved.local_currency,
         report_currency=report_ccy,
         fx=fx,

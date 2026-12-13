@@ -5,19 +5,28 @@ Each insight carries display-ready `facts`: the only numbers the brief writer ma
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from talent_scout.analysis.confidence import (
     proportion_confidence,
     salary_confidence,
 )
+from talent_scout.config import Thresholds as T
 from talent_scout.schemas.common import Confidence
 from talent_scout.schemas.stats import Insight, MarketStats
 
 MAX_IDS = 10
 
 
+def round_money(value: float) -> float:
+    """Nearest thousand (whole units below 10,000), halves rounded up. Used for both the text
+    and the salary band, so the two can never disagree (1,162,500 -> 1,163,000 in both)."""
+    step = Decimal(1000) if value >= 10_000 else Decimal(1)
+    return float((Decimal(str(value)) / step).quantize(Decimal(1), ROUND_HALF_UP) * step)
+
+
 def fmt_money(value: float, currency: str) -> str:
-    rounded = round(value, -3) if value >= 10_000 else round(value)
-    return f"{currency} {rounded:,.0f}"
+    return f"{currency} {round_money(value):,.0f}"
 
 
 def fmt_pct(share: float) -> str:
@@ -159,19 +168,20 @@ def build_insights(
 
     # 5. Pay transparency (a High-confidence "almost nobody discloses pay" is a real finding)
     if s.analysed_postings:
-        conf, why = proportion_confidence(s.disclosed_postings, s.analysed_postings)
+        stated = s.pay_stated_postings or s.disclosed_postings
+        conf, why = proportion_confidence(stated, s.analysed_postings)
         out.append(
             Insight(
                 id="pay_disclosure",
                 dimension="compensation",
                 facts={
                     "disclosure_share": fmt_pct(s.disclosure_share or 0),
-                    "disclosed_postings": str(s.disclosed_postings),
+                    "disclosed_postings": str(stated),
                     "analysed_postings": str(s.analysed_postings),
                     "predicted_excluded": str(s.predicted_excluded),
                 },
                 default_text=(
-                    f"{fmt_pct(s.disclosure_share or 0)} of postings ({s.disclosed_postings} of "
+                    f"{fmt_pct(s.disclosure_share or 0)} of postings ({stated} of "
                     f"{s.analysed_postings}) disclose pay; {s.predicted_excluded} job-board salary "
                     f"estimates were excluded."
                 ),
@@ -186,7 +196,9 @@ def build_insights(
     # 6. Skills (top 5, each its own insight so each gets its own confidence)
     n = stats.extraction_coverage
     for rank, sk in enumerate(stats.skills[:5], start=1):
-        conf, why = proportion_confidence(sk.postings, n)
+        conf, why = proportion_confidence(
+            sk.postings, n, min_k_high=T.SKILL_HIGH_MIN_K, min_k_medium=T.SKILL_MED_MIN_K
+        )
         out.append(
             Insight(
                 id=f"skill_{rank}",

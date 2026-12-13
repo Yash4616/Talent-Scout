@@ -3,9 +3,9 @@ checked against the posting text before it is used."""
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from talent_scout.schemas.common import PayPeriod, Seniority, WorkMode
+from talent_scout.schemas.common import PayPeriod, Seniority, WorkMode, truncate_to
 
 
 class SkillMention(BaseModel):
@@ -23,6 +23,8 @@ class PostingExtraction(BaseModel):
     )
     work_mode: WorkMode = Field(default=WorkMode.UNKNOWN, description="Only if stated")
     work_mode_evidence: str | None = Field(default=None, description="Exact words, or null")
+
+    _cap_skills = field_validator("skills", mode="before")(truncate_to(25))
     seniority: Seniority | None = Field(default=None, description="Only if stated or explicit")
     salary_text: str | None = Field(
         default=None,
@@ -39,6 +41,10 @@ class BatchExtraction(BaseModel):
 
 class TitleJudgement(BaseModel):
     index: int = Field(description="The index number given for the title")
+    title: str = Field(
+        default="",
+        description="The title text exactly as given, so the verdict can be matched to it",
+    )
     relevant: bool = Field(description="True if this job is the requested role (any seniority)")
     reason: str = Field(description="A few words of justification")
 

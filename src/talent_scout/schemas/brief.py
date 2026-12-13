@@ -75,10 +75,19 @@ class Recommendations(BaseModel):
 
 
 class HiringOutlook(BaseModel):
-    label: Outlook
+    label: Outlook = Field(
+        description="Demand pressure from the hiring client's side: Favourable = little "
+        "employer competition; Competitive = many employers hiring; Hard to fill = heavy, "
+        "broad, fresh demand"
+    )
     reason: str
     signals: list[str]
     confidence: Confidence
+    sufficient_data: bool = Field(
+        default=True,
+        description="False when fewer than 30 relevant postings were found: the label is "
+        "indicative only",
+    )
 
 
 class RunNotes(BaseModel):
@@ -98,6 +107,10 @@ class RunNotes(BaseModel):
     brief_generation: Literal["llm", "llm_after_retry", "template"]
     data_source: str
     generated_at: datetime
+    seconds_by_stage: dict[str, float] = Field(
+        default_factory=dict,
+        description="Wall-clock seconds per pipeline stage in this process (pauses excluded)",
+    )
 
 
 class MarketBrief(BaseModel):

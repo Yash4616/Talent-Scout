@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from talent_scout.schemas.common import Seniority, WorkMode
+from talent_scout.schemas.common import Seniority, WorkMode, truncate_to
 
 
 class HiringRequest(BaseModel):
@@ -77,6 +77,8 @@ class Ambiguity(BaseModel):
         description="What to assume if the user cannot clarify (normally the first option)"
     )
 
+    _cap_options = field_validator("options", mode="before")(truncate_to(5))
+
 
 class ClarityAssessment(BaseModel):
     """LLM-facing: decides whether the request is specific enough to research."""
@@ -87,6 +89,8 @@ class ClarityAssessment(BaseModel):
         max_length=3,
         description="Empty if the request is clear enough. At most 3, most important first.",
     )
+
+    _cap_ambiguities = field_validator("ambiguities", mode="before")(truncate_to(3))
 
     @property
     def is_clear(self) -> bool:

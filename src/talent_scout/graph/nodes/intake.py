@@ -9,6 +9,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
 from talent_scout.analysis import geo
+from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
 from talent_scout.graph.state import ScoutState
 from talent_scout.llm.router import StructuredOutputError
@@ -163,16 +164,23 @@ def assess_clarity(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     round_no = state.get("clarify_rounds", 0) + 1
     hard = deterministic_ambiguities(req)
     update: dict[str, Any] = {}
-    try:
-        res = runtime.context.llm.structured(
-            ClarityAssessment,
-            clarity_messages(state.get("raw_request", ""), req, state.get("qa_log", []), round_no),
-        )
-        soft = res.value.ambiguities
-        update["models_used"] = [res.model]
-    except StructuredOutputError as exc:
+    if state.get("clarify_rounds", 0) >= T.MAX_CLARIFY_ROUNDS:
+        # No more questions can be asked: what is still unclear becomes a recorded assumption,
+        # so the cheap heuristics are enough and a model call would be wasted.
         soft = heuristic_ambiguities(req)
-        update["warnings"] = [f"Clarity LLM unavailable, used heuristics ({exc})"]
+    else:
+        try:
+            res = runtime.context.llm.structured(
+                ClarityAssessment,
+                clarity_messages(
+                    state.get("raw_request", ""), req, state.get("qa_log", []), round_no
+                ),
+            )
+            soft = res.value.ambiguities
+            update["models_used"] = [res.model]
+        except StructuredOutputError as exc:
+            soft = heuristic_ambiguities(req)
+            update["warnings"] = [f"Clarity LLM unavailable, used heuristics ({exc})"]
 
     merged: list[Ambiguity] = []
     for amb in hard + [a for a in soft if a.field not in NEVER_ASK]:

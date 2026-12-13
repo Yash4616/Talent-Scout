@@ -63,7 +63,9 @@ class FakeJobs:
         self.pool = pool
         self.calls: list[dict] = []
 
-    def search(self, *, country, what, where, max_days_old, distance_km, max_results):
+    def search(
+        self, *, country, what, where, max_days_old, distance_km, max_results, title_only=False
+    ):
         args = dict(
             country=country,
             what=what,
@@ -71,6 +73,7 @@ class FakeJobs:
             max_days_old=max_days_old,
             distance_km=distance_km,
             max_results=max_results,
+            title_only=title_only,
         )
         self.calls.append(args)
         found = self.pool(what, args) if callable(self.pool) else self.pool.get(what.lower(), [])
@@ -152,7 +155,8 @@ def default_handlers(
 
 
 def search_then_stop(messages: list[BaseMessage]) -> AIMessage:
-    """Tool-calling script: search each variant from the prompt once, then stop."""
+    """Tool-calling script, as the fetch prompt asks: every unsearched variant in one turn
+    (run in parallel), then stop."""
     text = _human_text(messages)
     variants = re.findall(r'"([^"]+)"', text.split("Target:")[0])
     done = {
@@ -168,9 +172,10 @@ def search_then_stop(messages: list[BaseMessage]) -> AIMessage:
         tool_calls=[
             {
                 "name": "search_jobs",
-                "id": f"call_{len(done)}",
-                "args": {"what": todo[0], "max_results": 200},
+                "id": f"call_{len(done)}_{i}",
+                "args": {"what": v, "max_results": 200},
             }
+            for i, v in enumerate(todo)
         ],
     )
 

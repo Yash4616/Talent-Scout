@@ -12,8 +12,11 @@ Nodes depend on the `LLM` protocol, not this class, so tests inject a scripted f
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypeVar
 
@@ -24,7 +27,9 @@ from langchain_core.tools import BaseTool
 from pydantic import BaseModel
 
 from talent_scout.config import Settings
+from talent_scout.infra.cache import NullCache, SqliteKV
 from talent_scout.infra.ratelimit import TokenWindowLimiter
+from talent_scout.prompts import PROMPT_VERSION
 
 log = logging.getLogger(__name__)
 S = TypeVar("S", bound=BaseModel)
@@ -55,25 +60,62 @@ class LLM(Protocol):
     ) -> tuple[AIMessage, str]: ...
 
 
+class CircuitBreaker:
+    """Stops sending requests to a provider that keeps failing.
+
+    After `threshold` consecutive hard failures (exceptions, not schema mistakes) the provider is
+    skipped for `cooldown_s`, so a provider whose daily quota is exhausted or that is down costs
+    one or two failed calls per run instead of a timeout on every call. One success closes it.
+    """
+
+    def __init__(self, threshold: int = 3, cooldown_s: float = 90.0, clock=time.monotonic):
+        self.threshold, self.cooldown_s, self._clock = threshold, cooldown_s, clock
+        self._failures = 0
+        self._open_until = 0.0
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        with self._lock:
+            return self._clock() >= self._open_until
+
+    def record(self, ok: bool) -> None:
+        with self._lock:
+            if ok:
+                self._failures = 0
+                return
+            self._failures += 1
+            if self._failures >= self.threshold:
+                self._open_until = self._clock() + self.cooldown_s
+                self._failures = 0
+
+
 @dataclass
 class Provider:
     label: str  # e.g. "groq/openai/gpt-oss-120b"
     model: BaseChatModel
     method: str = "function_calling"
     tpm: TokenWindowLimiter | None = None  # tokens-per-minute budget, where the provider has one
+    breaker: CircuitBreaker = field(default_factory=CircuitBreaker)
 
 
 # Rough token estimate before a call: ~3.5 characters per token for the prompt and schema, plus
 # room for the answer (reasoning models also spend hidden reasoning tokens). The real usage
 # reported by the API replaces this estimate afterwards.
 OUTPUT_RESERVE_TOKENS = 1500
+# When a model's per-minute token budget is full: wait only briefly if another provider can take
+# the call (parallel batches spill over instead of queueing); wait longer for the last one.
+SPILLOVER_WAIT_S = 3.0
+LAST_PROVIDER_WAIT_S = 120.0
 
 
 def _estimate_tokens(messages: list[BaseMessage], extra: Any = None) -> int:
     chars = sum(len(str(m.content)) for m in messages)
     if extra is not None:
         chars += len(json.dumps(extra, default=str))
-    return int(chars / 3.5) + OUTPUT_RESERVE_TOKENS
+    prompt = int(chars / 3.5)
+    # The answer scales with the prompt (a batch of 8 postings gets 8 extractions); a flat
+    # reserve over-books small calls and makes parallel batches wait for budget they won't use.
+    return prompt + min(OUTPUT_RESERVE_TOKENS, 400 + prompt // 3)
 
 
 def _usage(message: Any) -> int | None:
@@ -81,11 +123,32 @@ def _usage(message: Any) -> int | None:
     return meta.get("total_tokens")
 
 
+CACHE_NS = "llm-structured"
+
+
+def _cache_key(schema: type[BaseModel], messages: list[BaseMessage], chain: list[str]) -> str:
+    payload = json.dumps(
+        [
+            PROMPT_VERSION,
+            schema.__name__,
+            schema.model_json_schema(),
+            chain,
+            [(m.type, str(m.content)) for m in messages],
+        ],
+        sort_keys=True,
+        default=str,
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
 @dataclass
 class LLMRouter:
     roles: dict[str, list[Provider]]
     max_parse_retries: int = 1
     failures: list[str] = field(default_factory=list)
+    cache: SqliteKV | NullCache = field(default_factory=NullCache)
+    cache_ttl_s: float = 0
+    cache_hits: int = 0
 
     def _providers(self, role: str) -> list[Provider]:
         providers = self.roles.get(role) or self.roles.get("reasoning") or []
@@ -96,10 +159,35 @@ class LLMRouter:
     def structured(
         self, schema: type[S], messages: list[BaseMessage], role: str = "reasoning"
     ) -> Structured:
+        providers = self._providers(role)
+        key = None
+        if self.cache_ttl_s > 0:
+            key = _cache_key(schema, messages, [p.label for p in providers])
+            hit = self.cache.get(CACHE_NS, key, self.cache_ttl_s)
+            if hit is not None:
+                try:
+                    value = schema.model_validate(hit["value"])
+                except Exception:  # schema changed since it was cached: ignore the entry
+                    value = None
+                if value is not None:
+                    self.cache_hits += 1
+                    return Structured(value, f"{hit['model']} (cached)", 0)
+        result = self._structured(schema, messages, providers)
+        if key is not None:
+            self.cache.set(
+                CACHE_NS,
+                key,
+                {"value": result.value.model_dump(mode="json"), "model": result.model},
+            )
+        return result
+
+    def _structured(
+        self, schema: type[S], messages: list[BaseMessage], providers: list[Provider]
+    ) -> Structured:
         attempts = 0
         errors: list[str] = []
-        providers = self._providers(role)
-        for pos, provider in enumerate(providers):
+        live = [p for p in providers if p.breaker.available()] or providers
+        for pos, provider in enumerate(live):
             runnable = provider.model.with_structured_output(
                 schema, method=provider.method, include_raw=True
             )
@@ -109,7 +197,7 @@ class LLMRouter:
                 handle = None
                 if provider.tpm is not None:
                     # wait longer when there is no other provider to fall back to
-                    wait = 120.0 if pos == len(providers) - 1 else 20.0
+                    wait = LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
                     handle = provider.tpm.acquire(
                         _estimate_tokens(convo, schema.model_json_schema()), max_wait=wait
                     )
@@ -119,8 +207,10 @@ class LLMRouter:
                 try:
                     out = runnable.invoke(convo)
                 except Exception as exc:  # provider/transport failure -> next provider
+                    provider.breaker.record(ok=False)
                     errors.append(f"{provider.label}: {type(exc).__name__}: {str(exc)[:160]}")
                     break
+                provider.breaker.record(ok=True)
                 if provider.tpm is not None:
                     provider.tpm.settle(handle, _usage(out.get("raw")))
                 parsed, error = out.get("parsed"), out.get("parsing_error")
@@ -135,7 +225,7 @@ class LLMRouter:
                         f"{str(error)[:400]}\nReturn a corrected answer that satisfies the schema exactly."
                     )
                 ]
-        self.failures.extend(errors)
+        self.failures[:] = (self.failures + errors)[-50:]  # shared router: keep it bounded
         log.warning("structured output failed for %s: %s", schema.__name__, errors)
         raise StructuredOutputError("; ".join(errors[-3:]))
 
@@ -144,10 +234,11 @@ class LLMRouter:
     ) -> tuple[AIMessage, str]:
         errors = []
         providers = self._providers(role)
-        for pos, provider in enumerate(providers):
+        live = [p for p in providers if p.breaker.available()] or providers
+        for pos, provider in enumerate(live):
             handle = None
             if provider.tpm is not None:
-                wait = 120.0 if pos == len(providers) - 1 else 20.0
+                wait = LAST_PROVIDER_WAIT_S if pos == len(live) - 1 else SPILLOVER_WAIT_S
                 handle = provider.tpm.acquire(
                     _estimate_tokens(messages, [t.args for t in tools]), max_wait=wait
                 )
@@ -156,17 +247,19 @@ class LLMRouter:
                     continue
             try:
                 msg = provider.model.bind_tools(tools).invoke(messages)
+                provider.breaker.record(ok=True)
                 if provider.tpm is not None:
                     provider.tpm.settle(handle, _usage(msg))
                 return msg, provider.label
             except Exception as exc:
+                provider.breaker.record(ok=False)
                 errors.append(f"{provider.label}: {type(exc).__name__}: {str(exc)[:160]}")
-        self.failures.extend(errors)
+        self.failures[:] = (self.failures + errors)[-50:]
         raise LLMUnavailableError("; ".join(errors[-3:]))
 
     # --- construction ----------------------------------------------------------------------
     @classmethod
-    def from_settings(cls, s: Settings) -> LLMRouter:
+    def from_settings(cls, s: Settings, cache: SqliteKV | NullCache | None = None) -> LLMRouter:
         def limiter() -> InMemoryRateLimiter:
             return InMemoryRateLimiter(
                 requests_per_second=s.llm_requests_per_second,
@@ -174,18 +267,10 @@ class LLMRouter:
                 max_bucket_size=2,
             )
 
+        # Fallback order by measured speed (docs/phase0_model_probe.md): NVIDIA's 30B model
+        # answers in about a second; OpenRouter's free 550B model takes 4-12 s and has a small
+        # daily quota, so it is the last resort.
         fallbacks: list[Provider] = []
-        if s.openrouter_api_key and s.openrouter_model:
-            fallbacks.append(
-                _openai_compatible(
-                    "openrouter",
-                    s.openrouter_model,
-                    s.openrouter_base_url,
-                    s.openrouter_api_key,
-                    limiter(),
-                    s.structured_method,
-                )
-            )
         if s.nvidia_api_key and s.nvidia_model:
             fallbacks.append(
                 _openai_compatible(
@@ -193,6 +278,17 @@ class LLMRouter:
                     s.nvidia_model,
                     s.nvidia_base_url,
                     s.nvidia_api_key,
+                    limiter(),
+                    s.structured_method,
+                )
+            )
+        if s.openrouter_api_key and s.openrouter_model:
+            fallbacks.append(
+                _openai_compatible(
+                    "openrouter",
+                    s.openrouter_model,
+                    s.openrouter_base_url,
+                    s.openrouter_api_key,
                     limiter(),
                     s.structured_method,
                 )
@@ -206,21 +302,36 @@ class LLMRouter:
                 return TokenWindowLimiter(tpm) if tpm > 0 else None
 
             primary.append(
-                _groq(s.primary_model, s.groq_api_key, limiter(), s.structured_method, budget())
+                _groq(
+                    s.primary_model,
+                    s.groq_api_key,
+                    limiter(),
+                    s.structured_method,
+                    budget(),
+                    s.primary_reasoning_effort,
+                )
             )
             if s.extraction_model and s.extraction_model != s.primary_model:
                 extraction.append(
                     _groq(
-                        s.extraction_model, s.groq_api_key, limiter(), s.structured_method, budget()
+                        s.extraction_model,
+                        s.groq_api_key,
+                        limiter(),
+                        s.structured_method,
+                        budget(),
+                        s.extraction_reasoning_effort,
                     )
                 )
         return cls(
             roles={
                 "reasoning": primary + fallbacks,
-                # extraction: small fast model first, then the primary, then fallbacks
-                "extraction": extraction + primary + fallbacks,
+                # extraction: small fast model, then the fast fallback, then the primary (whose
+                # token budget the brief writer needs), then the rest
+                "extraction": extraction + fallbacks[:1] + primary + fallbacks[1:],
             },
             max_parse_retries=s.llm_max_parse_retries,
+            cache=cache or NullCache(),
+            cache_ttl_s=s.llm_cache_ttl_s if cache is not None else 0,
         )
 
 
@@ -230,11 +341,21 @@ def _groq(
     limiter: InMemoryRateLimiter,
     method: str,
     tpm: TokenWindowLimiter | None = None,
+    reasoning_effort: str | None = None,
 ) -> Provider:
     from langchain_groq import ChatGroq
 
+    extra = (
+        {"reasoning_effort": reasoning_effort} if reasoning_effort and "gpt-oss" in model else {}
+    )
     llm = ChatGroq(
-        model=model, api_key=key, temperature=0, max_retries=2, timeout=60, rate_limiter=limiter
+        model=model,
+        api_key=key,
+        temperature=0,
+        max_retries=1,  # one retry for a blip; the router falls back
+        timeout=60,
+        rate_limiter=limiter,
+        **extra,
     )
     return Provider(f"groq/{model}", llm, method, tpm)
 
@@ -249,7 +370,7 @@ def _openai_compatible(
         base_url=base_url,
         api_key=key,
         temperature=0,
-        max_retries=2,
+        max_retries=1,  # one retry for a blip; the router falls back
         timeout=60,
         rate_limiter=limiter,
     )

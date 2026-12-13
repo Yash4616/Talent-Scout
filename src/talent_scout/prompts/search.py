@@ -19,6 +19,9 @@ title_variants (1-5): search phrases employers actually put in job titles for TH
 - No locations, no employer names, no boolean operators.
 exclude_terms (0-5): title words that would mark a different occupation that shares words
   with the role ("civil", "mechanical" for a software engineer). Empty if not needed.
+  Never seniority or grade words ("assistant", "associate", "executive", "manager", "lead",
+  "senior", "vice president"): many employers, especially in India, use them as job grades
+  ("Assistant Manager - Data Analytics" is a data analyst role).
 max_days_old: 30 unless the role is niche (then 60).
 target_postings: 150 for common roles, 60-100 for niche roles.
 rationale: one sentence.

@@ -111,7 +111,15 @@ def _allowed_numbers(state: ScoutState):
     shares = [s.disclosure_share, d.top5_employer_share, *[sk.share for sk in stats.skills]]
     # the caveats are shown to the model too (see _payload), so their figures may be quoted
     caveats = state.get("warnings", [])[-5:]
-    facts = [v for i in state["insights"] for v in i.facts.values()] + outlook.signals + caveats
+    # Definitional numbers, not claims: the searched area ("within 100 km"), the recency bucket
+    # ("last 7 days") and the names of the statistics used ("25th-75th percentile", "95% CI").
+    structural = [state["plan"].location_label, "7 days", "25th 50th 75th percentile", "95%"]
+    facts = (
+        [v for i in state["insights"] for v in i.facts.values()]
+        + outlook.signals
+        + caveats
+        + structural
+    )
     return allowed_from(
         [n for n in numbers if n is not None], [x for x in shares if x is not None], facts
     )

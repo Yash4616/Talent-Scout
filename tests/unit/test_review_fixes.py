@@ -76,3 +76,12 @@ def test_market_volume_is_estimated_from_adzuna_total_not_capped_by_the_sample()
     assert (
         whole.estimated_relevant_total is None
     )  # everything was fetched: the sample is the market
+
+
+def test_exclude_terms_never_drop_grade_words_or_the_role_itself():
+    from talent_scout.graph.nodes.plan import _safe_excludes
+
+    got = _safe_excludes(
+        ["engineer", "assistant", "vice president", "analyst", "scientist"], "Data Analyst"
+    )
+    assert got == ["engineer", "scientist"]

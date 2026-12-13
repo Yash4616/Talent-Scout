@@ -52,6 +52,34 @@ def searched_label(plan: SearchPlan, resolved: ResolvedRequest) -> str:
     return f"{where} (within {km} km), {country}" if km else f"{where}, {country}"
 
 
+# Words employers use as grades or levels: excluding them would drop real matches
+# ("Assistant Manager - Data Analytics", "Data Analytics AVP"), whatever the plan model proposes.
+GRADE_WORDS = SENIORITY_WORDS | {
+    "assistant",
+    "associate",
+    "executive",
+    "manager",
+    "vice",
+    "president",
+    "avp",
+    "vp",
+    "director",
+    "officer",
+    "specialist",
+    "consultant",
+    "trainee",
+    "ii",
+    "iii",
+}
+
+
+def _safe_excludes(terms: list[str], role: str) -> list[str]:
+    """Keep exclude terms that name a different occupation; never a grade word or a word of the
+    requested role itself."""
+    role_words = set(role.lower().split())
+    return [t for t in terms if not (set(t.lower().split()) & (GRADE_WORDS | role_words))]
+
+
 def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> SearchPlan:
     variants = list(draft.title_variants) if draft else []
     role_variant = resolved.role.lower()
@@ -62,7 +90,7 @@ def _base_plan(resolved: ResolvedRequest, draft: SearchPlanDraft | None) -> Sear
         variants.insert(0, role_variant)
     plan = SearchPlan(
         title_variants=variants[:5],
-        exclude_terms=draft.exclude_terms if draft else [],
+        exclude_terms=_safe_excludes(draft.exclude_terms, resolved.role) if draft else [],
         country_code=resolved.country_code,
         where=resolved.where,
         distance_km=resolved.distance_km,

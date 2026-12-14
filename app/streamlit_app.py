@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import html
 import os
+import queue
 import time
 import uuid
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import streamlit as st
 
@@ -94,6 +96,9 @@ h1 { font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
 .figure .n { font-size: 1.6rem; font-weight: 600; color: var(--ink);
   font-variant-numeric: tabular-nums; }
 .figure .k { font-size: 0.85rem; color: var(--slate); }
+.figure { min-width: 0; }
+/* words, not a number (e.g. the top skills): smaller, and wrapped inside the card */
+.figure .n.words { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
 .conf { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.05rem 0.5rem;
   border-radius: 999px; border: 1px solid currentColor; }
 .conf-High { color: var(--good); } .conf-Medium { color: var(--mid); } .conf-Low { color: var(--bad); }
@@ -129,32 +134,76 @@ def _missing_keys() -> list[str]:
     return missing_keys(get_settings())
 
 
+def _step_label(node: str, update: dict | None = None) -> str:
+    label = NODE_LABELS.get(node, node.replace("_", " ").capitalize())
+    if update is None:
+        return label
+    if node == "process_postings":
+        label += f": {len(update.get('relevant_ids', []))} relevant"
+    elif node in ("run_tools", "fetch_direct"):
+        label += f": {len(update.get('postings') or {})} new"
+    return label
+
+
 def _run(fn, *args) -> RunResult:
-    """Run the graph until it pauses or finishes, listing each step with the time it ended."""
+    """Run the graph until it pauses or finishes, listing each step with the time it ended.
+
+    The graph runs in a worker thread, so this (the script) thread can keep the status line
+    current: it names the step in progress and ticks the elapsed seconds while a model call runs,
+    rather than showing the last finished step for a minute. Only this thread touches Streamlit.
+    """
     started = time.perf_counter()
+    events: queue.SimpleQueue = queue.SimpleQueue()
+    running: dict[str, int] = {}  # steps in progress (parallel analysis batches are counted)
     with st.status("Working on it. Keep this tab open until it finishes.", expanded=True) as status:
-
-        def on_event(node: str, update: dict) -> None:
-            label = NODE_LABELS.get(node, node)
-            if node == "process_postings":
-                label += f": {len(update.get('relevant_ids', []))} relevant"
-            elif node in ("run_tools", "fetch_direct"):
-                label += f": {len(update.get('postings') or {})} new"
-            elapsed = time.perf_counter() - started
-            status.update(label=f"{label} ({elapsed:.0f} s)")
-            status.write(f"{label}  \n<small>{elapsed:.1f} s</small>", unsafe_allow_html=True)
-
-        result = fn(*args, on_event)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(
+                fn,
+                *args,
+                on_event=lambda node, update: events.put((node, update)),
+                on_start=lambda node: events.put((node, None)),
+            )
+            current = "Starting"
+            while True:
+                finished = future.done()
+                while not events.empty():
+                    node, update = events.get()
+                    elapsed = time.perf_counter() - started
+                    if update is None:  # a step began
+                        running[node] = running.get(node, 0) + 1
+                        continue
+                    running[node] = max(running.get(node, 1) - 1, 0)
+                    line = _step_label(node, update)
+                    status.write(
+                        f"{line}  \n<small>{elapsed:.1f} s</small>", unsafe_allow_html=True
+                    )
+                    current = line
+                active = [n for n, k in running.items() if k]
+                if active:
+                    k = running[active[-1]]
+                    current = _step_label(active[-1]) + (f" ({k} running)" if k > 1 else "")
+                status.update(label=f"{current} ... {time.perf_counter() - started:.0f} s")
+                if finished:
+                    break
+                time.sleep(0.5)
+            result = future.result()
         elapsed = time.perf_counter() - started
         done = "Paused for your input" if result.status == "needs_input" else "Finished"
         status.update(label=f"{done} after {elapsed:.0f} s", state="complete", expanded=False)
     return result
 
 
+def _submit(kind: str, value=None, note: str = "") -> None:
+    """Remember what the user submitted and rerun at once. The next script run shows `note`
+    in place of the form and drives the graph, so a submitted form, with its buttons still
+    live, does not stay on screen for the minutes the agent then works."""
+    st.session_state["pending"] = (kind, value, note)
+    st.rerun()
+
+
 def _start(raw: str) -> None:
     st.query_params["thread"] = session.thread_id
-    st.session_state["result"] = _run(session.start, raw, user_id)
-    st.rerun()
+    _submit("start", raw, f"Researching **{html.escape(raw)}**.")
 
 
 # ---- sidebar ------------------------------------------------------------------------------------
@@ -193,6 +242,17 @@ st.markdown(
 )
 
 session = _session(review_plan)
+pending = st.session_state.pop("pending", None)
+if pending is not None:  # a form was just submitted: run the step it asked for
+    kind, value, note = pending
+    st.markdown(note)
+    if kind == "start":
+        st.session_state["result"] = _run(session.start, value, user_id)
+    elif kind == "continue":
+        st.session_state["result"] = _run(session.continue_run)
+    else:
+        st.session_state["result"] = _run(session.resume, value)
+    st.rerun()
 result: RunResult | None = st.session_state.get("result")
 if result is None and "thread" in st.query_params:
     result = session.current()  # page refresh: reload from the checkpoint
@@ -238,10 +298,10 @@ if result.status == "needs_input":
                     f"**{html.escape(q['question'])}**  \n<small>{html.escape(q['why'])}</small>",
                     unsafe_allow_html=True,
                 )
-                # The free-text box is always shown: widgets inside a form don't rerun the script
-                # until submit, so a box revealed by picking "Other" would arrive empty.
-                choice = (
-                    st.radio(
+                if len(q["options"]) > 1:
+                    # The free-text box is always shown: widgets inside a form don't rerun the
+                    # script until submit, so a box revealed by picking "Other" would arrive empty.
+                    choice = st.radio(
                         "Choose",
                         q["options"],
                         key=f"c_{q['id']}",
@@ -251,17 +311,20 @@ if result.status == "needs_input":
                         horizontal=True,
                         label_visibility="collapsed",
                     )
-                    if q["options"]
-                    else ""
-                )
-                typed = st.text_input(
-                    "Or type your own answer" if q["options"] else "Your answer",
-                    key=f"o_{q['id']}",
-                )
+                    typed = st.text_input("Or type your own answer", key=f"o_{q['id']}")
+                else:
+                    # one suggestion is not a choice: offer it as an editable answer instead
+                    choice = ""
+                    typed = st.text_input(
+                        "Your answer",
+                        value=(q["options"] or [""])[0],
+                        key=f"o_{q['id']}",
+                        help="Keep the suggestion, or type your own answer.",
+                    )
                 answers[q["id"]] = typed.strip() or (choice or "")
             if st.form_submit_button("Continue", type="primary"):
-                st.session_state["result"] = _run(session.resume, answers)
-                st.rerun()
+                given = "; ".join(a for a in answers.values() if a) or "(no answers)"
+                _submit("resume", answers, f"Your answers: **{html.escape(given)}**.")
     elif payload["type"] == "review_plan":
         plan = payload["plan"]
         st.subheader("Check the search plan")
@@ -310,11 +373,14 @@ if result.status == "needs_input":
             }
             changed = {k: v for k, v in changes.items() if v != plan.get(k)}
             decision = {"action": "edit", "changes": changed} if changed else "approve"
-            st.session_state["result"] = _run(session.resume, decision)
-            st.rerun()
+            note = (
+                "Plan edited (" + ", ".join(changed) + "). Searching now."
+                if changed
+                else "Plan approved. Searching now."
+            )
+            _submit("resume", decision, note)
         if stop:
-            st.session_state["result"] = _run(session.resume, "cancel")
-            st.rerun()
+            _submit("resume", "cancel", "Cancelling the run.")
     st.stop()
 
 # ---- end states ---------------------------------------------------------------------------------
@@ -323,8 +389,7 @@ if result.status == "incomplete":
     # up to the last finished step is in the checkpoint, so carry on from there.
     st.info("This run was interrupted before it finished. Its progress so far is saved.")
     if st.button("Continue the run", type="primary"):
-        st.session_state["result"] = _run(session.continue_run)
-        st.rerun()
+        _submit("continue", None, "Continuing the run from its last saved step.")
     st.stop()
 if result.status == "aborted":
     st.error(result.values.get("abort_reason") or "The run stopped before producing a brief.")
@@ -360,21 +425,27 @@ st.markdown(
 )
 
 band = brief.recommendations.salary_band
+# (value, caption, is it words rather than a figure: words get a smaller, wrapping style)
 figures = [
-    (f"{notes.postings_relevant:,}", "relevant postings"),
-    (f"{notes.postings_analysed:,}", "read in depth"),
-    (f"{band.currency} {band.median:,.0f}" if band else "Not enough data", "median yearly pay"),
+    (f"{notes.postings_relevant:,}", "relevant postings", False),
+    (f"{notes.postings_analysed:,}", "read in depth", False),
+    (
+        f"{band.currency} {band.median:,.0f}" if band else "Not enough data",
+        "median yearly pay",
+        band is None,
+    ),
     (
         ", ".join(s.skill for s in brief.recommendations.lead_skills[:3]) or "n/a",
         "most requested skills",
+        True,
     ),
 ]
 st.markdown(
     '<div class="figures">'
     + "".join(
-        f'<div class="figure"><div class="n">{html.escape(n)}</div>'
+        f'<div class="figure"><div class="n{" words" if words else ""}">{html.escape(n)}</div>'
         f'<div class="k">{html.escape(k)}</div></div>'
-        for n, k in figures
+        for n, k, words in figures
     )
     + "</div>",
     unsafe_allow_html=True,
@@ -432,7 +503,9 @@ with tab_brief:
                 hide_index=True,
                 use_container_width=True,
             )
-        else:
+        if rec.lead_skills_note:
+            st.caption(rec.lead_skills_note)
+        elif not rec.lead_skills:
             st.caption("No skill was mentioned often enough to recommend.")
     with st.expander("Signals behind the outlook"):
         for s in outlook.signals:

@@ -85,3 +85,75 @@ def test_app_runs_a_request_end_to_end_with_fakes(monkeypatch, tmp_path):
     assert any("Findings" in s.value for s in at.subheader)
     st.cache_resource.clear()
     get_settings.cache_clear()
+
+
+def _fake_app(monkeypatch, tmp_path, request, fail_schemas=()):
+    """Point the UI at the scripted LLM and fake jobs API (no keys, no network)."""
+    import streamlit as st
+
+    import talent_scout.config as config_mod
+    import talent_scout.session as session_mod
+    from talent_scout.config import get_settings
+    from talent_scout.graph.builder import build_graph, memory_persistence
+    from talent_scout.graph.context import ScoutContext
+    from tests.fakes import NOW, FakeJobs, ScriptedLLM, default_handlers, make_postings
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(config_mod, "PROJECT_ENV", tmp_path / "no.env")
+    for key in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "GROQ_API_KEY"):
+        monkeypatch.setenv(key, "test")
+
+    def fake_build_app(settings=None):
+        graph = build_graph(*memory_persistence())
+
+        def context(review_plan=None):
+            return ScoutContext(
+                llm=ScriptedLLM(default_handlers(request), fail_schemas=set(fail_schemas)),
+                jobs=FakeJobs({request.role.lower(): make_postings(60)}),
+                now=lambda: NOW,
+                fx_lookup=lambda a, b: None,
+                review_plan=review_plan,
+            )
+
+        return graph, context
+
+    monkeypatch.setattr(session_mod, "build_app", fake_build_app)
+    get_settings.cache_clear()
+    st.cache_resource.clear()
+
+
+def test_one_option_question_is_an_editable_answer_and_forms_go_once_submitted(
+    monkeypatch, tmp_path
+):
+    """Live-run findings: a "Whole of <state>?" question showed a one-option radio, and a
+    submitted pause form (with live buttons) stayed on screen while the agent worked."""
+    import streamlit as st
+
+    from talent_scout.config import get_settings
+    from talent_scout.schemas.request import ClarityAssessment, HiringRequest
+
+    utah = HiringRequest(role="Data Analyst", location_text="Utah", region="Utah", country="us")
+    # the clarity model is down, so the code heuristic asks "whole state or a city?"
+    _fake_app(monkeypatch, tmp_path, utah, fail_schemas=[ClarityAssessment])
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.text_input[0].input("Data Analyst, Utah")
+    next(b for b in at.button if b.label == "Research this role").click().run()
+    assert not at.exception, at.exception
+    assert any("A few questions" in s.value for s in at.subheader)
+    assert len(at.radio) == 0  # no state city list for Utah: one suggestion, so no radio
+    answer = next(t for t in at.text_input if t.label == "Your answer")
+    assert answer.value == "Whole of Utah"
+
+    next(b for b in at.button if b.label == "Continue").click().run()
+    assert not at.exception, at.exception
+    # the clarify form is gone; the next pause (plan review) is what is on screen
+    assert not any("A few questions" in s.value for s in at.subheader)
+    assert any("Check the search plan" in s.value for s in at.subheader)
+
+    next(b for b in at.button if b.label == "Approve and search").click().run()
+    assert not at.exception, at.exception
+    assert not any(b.label == "Approve and search" for b in at.button)
+    # the skills card holds words, not a number: it gets the smaller, wrapping style
+    assert any('class="n words"' in m.value for m in at.markdown)
+    st.cache_resource.clear()
+    get_settings.cache_clear()

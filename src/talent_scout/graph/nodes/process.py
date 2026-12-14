@@ -12,6 +12,7 @@ Order matters, cheapest first:
 
 from __future__ import annotations
 
+import unicodedata
 from collections import defaultdict
 
 from langgraph.runtime import Runtime
@@ -35,7 +36,40 @@ from talent_scout.schemas.common import Seniority
 # Internships are a different hiring market (and their stipends would drag the pay figures
 # down). The relevance prompt says so, but a live eval still saw "Data Analyst Intern" accepted,
 # so code excludes them unless an internship was asked for.
-INTERNSHIP_WORDS = {"intern", "interns", "internship", "internships"}
+INTERNSHIP_WORDS = {
+    "intern",
+    "internship",
+    # the same in the other languages of Adzuna's countries, accents folded and the plural "s"
+    # stripped as tokens() does ("Prácticas" -> "practica"); "stage" is left out, as it is
+    # also an English title word ("Stage Manager")
+    "praktikum",
+    "praktikant",
+    "praktikantin",
+    "werkstudent",
+    "werkstudentin",
+    "stagiaire",
+    "stagiair",
+    "becario",
+    "becaria",
+    "practica",
+    "pasante",
+    "pasantia",
+    "tirocinio",
+    "tirocinante",
+    "stagista",
+    "estagio",
+    "estagiario",
+    "estagiaria",
+    "stazysta",
+    "stazystka",
+}
+
+
+def folded_tokens(text: str) -> set[str]:
+    """tokens() after removing accents, so "Prácticas" and "Stażysta" are read whole (tokens()
+    alone keeps only a-z letters and would split them)."""
+    return tokens(unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode())
+
 
 LOCATION_FILTER_MAX_DROP = 0.8  # dropping more than this suggests a naming mismatch, not data
 
@@ -92,12 +126,44 @@ def needs_review(title: str, role: str) -> bool:
     return bool((tokens(title) & REVIEW_WORDS) - tokens(role))
 
 
+JOBS_API_FAILED = (
+    "The jobs API failed on every search, so there is no data to research ({errors}). No brief "
+    "was written: a brief built from zero postings would read as a market with no jobs. Check "
+    "ADZUNA_APP_ID and ADZUNA_APP_KEY in .env, or try again in a few minutes."
+)
+
+
+def search_failures(state: ScoutState) -> tuple[list[str], int]:
+    """Errors of this fetch round's searches, and how many searches the round made."""
+    round_no = state.get("broaden_count", 0)
+    attempts = [a for a in state.get("fetch_log") or [] if a.round == round_no]
+    return [a.error for a in attempts if a.error], len(attempts)
+
+
 def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     plan, resolved = state["plan"], state["resolved"]
     postings = list((state.get("postings") or {}).values())
     excluded: dict[str, str] = {}
     warnings: list[str] = []
     models: list[str] = []
+
+    # A jobs API that fails every search (rejected keys, an outage, a rate limit that outlasted
+    # the client's retries) is not a market with no jobs. Broadening would only repeat the
+    # failing calls, so the run stops and says why instead of writing a zero-postings brief.
+    errors, searches = search_failures(state)
+    if errors:
+        kinds = "; ".join(dict.fromkeys(e[:120] for e in errors))
+        if not postings and len(errors) == searches:
+            return {
+                "relevant_ids": [],
+                "excluded": {},
+                "enough_postings": False,
+                "abort_reason": JOBS_API_FAILED.format(errors=kinds),
+            }
+        warnings.append(
+            f"{len(errors)} of {searches} searches in fetch round {state.get('broaden_count', 0)} "
+            f"failed ({kinds}); counts may understate the market."
+        )
 
     kept, dups = dedupe(postings)
     excluded.update({pid: f"duplicate of {keep}" for pid, keep in dups.items()})
@@ -129,14 +195,14 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     if resolved.seniority:  # with a seniority requested, only the seniority variant auto-accepts
         accept_variants = [v for v in accept_variants if resolved.seniority.value in v.lower()]
     wants_interns = resolved.seniority == Seniority.INTERN or bool(
-        tokens(resolved.role) & INTERNSHIP_WORDS
+        folded_tokens(resolved.role) & INTERNSHIP_WORDS
     )
     relevant, undecided = [], defaultdict(list)
     for p in kept:
         term = has_excluded_term(p.title, plan.exclude_terms)
         if term:
             excluded[p.id] = f"title contains excluded term '{term}'"
-        elif not wants_interns and tokens(p.title) & INTERNSHIP_WORDS:
+        elif not wants_interns and folded_tokens(p.title) & INTERNSHIP_WORDS:
             excluded[p.id] = "internship (not requested)"
         elif (
             accept_variants

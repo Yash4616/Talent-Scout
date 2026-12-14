@@ -107,6 +107,11 @@ class Thresholds:
     SKILL_MIN_POSTINGS = 3
     SKILL_MED_MIN_K = 5
     SKILL_HIGH_MIN_K = 15
+    # Work mode: most snippets never state one, so "0% offer remote" over 83 postings of which 3
+    # say anything is not a High-confidence finding. Below WORK_MODE_MIN_STATED postings that
+    # state a mode it is Low; while fewer than this share of postings state one, at most Medium.
+    WORK_MODE_MIN_STATED = 15
+    WORK_MODE_HIGH_MIN_STATED_SHARE = 0.5
 
     # --- confidence: salary median (bootstrap 95% CI half-width relative to the median) ---
     SAL_HIGH_MIN_K = 30

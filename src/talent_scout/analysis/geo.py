@@ -85,6 +85,30 @@ US_STATES = {
     "wyoming",
 }
 
+# Largest job markets of the most populous states: the options of the "whole state or one city?"
+# question asked without the clarity model (a question with one option is not a choice). Other
+# states get the whole-state option and a free-text answer.
+US_STATE_CITIES: dict[str, tuple[str, ...]] = {
+    "california": ("Los Angeles", "San Francisco", "San Diego", "San Jose"),
+    "texas": ("Houston", "Dallas", "Austin", "San Antonio"),
+    "florida": ("Miami", "Tampa", "Orlando", "Jacksonville"),
+    "new york": ("New York City", "Buffalo", "Rochester", "Albany"),
+    "pennsylvania": ("Philadelphia", "Pittsburgh", "Harrisburg", "Allentown"),
+    "illinois": ("Chicago", "Springfield", "Peoria", "Rockford"),
+    "ohio": ("Columbus", "Cleveland", "Cincinnati", "Dayton"),
+    "georgia": ("Atlanta", "Savannah", "Augusta", "Columbus"),
+    "north carolina": ("Charlotte", "Raleigh", "Durham", "Greensboro"),
+    "michigan": ("Detroit", "Grand Rapids", "Ann Arbor", "Lansing"),
+    "new jersey": ("Newark", "Jersey City", "Princeton", "Trenton"),
+    "virginia": ("Richmond", "Arlington", "Virginia Beach", "Norfolk"),
+    "washington": ("Seattle", "Bellevue", "Spokane", "Tacoma"),
+    "arizona": ("Phoenix", "Tucson", "Scottsdale", "Tempe"),
+    "massachusetts": ("Boston", "Cambridge", "Worcester", "Springfield"),
+    "tennessee": ("Nashville", "Memphis", "Knoxville", "Chattanooga"),
+    "colorado": ("Denver", "Boulder", "Colorado Springs", "Aurora"),
+    "minnesota": ("Minneapolis", "Saint Paul", "Rochester", "Duluth"),
+}
+
 # Single-word roles that span unrelated occupations; used only when the LLM is unavailable.
 GENERIC_ROLES = {
     "engineer",

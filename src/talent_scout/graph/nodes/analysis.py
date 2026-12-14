@@ -115,9 +115,47 @@ def fan_out_batches(state: ScoutState) -> list[Send] | str:
     return sends or "canonicalize_skills"
 
 
+# Half of Adzuna's countries post in other languages, so the quote check knows their words too;
+# with English words only, every German "Homeoffice" or Spanish "teletrabajo" claim was dropped
+# as unverified. Home-working words also back a hybrid claim ("2 Tage Homeoffice pro Woche").
+_HOME_WORKING = (
+    "homeoffice",
+    "home office",
+    "home-office",
+    "mobiles arbeiten",
+    "mobile arbeit",
+    "télétravail",
+    "teletravail",
+    "teletrabajo",
+    "thuiswerk",
+    "lavoro agile",
+    "smart working",
+    "trabalho remoto",
+    "home working",
+)
 WORK_MODE_WORDS = {
-    WorkMode.REMOTE: ("remote", "work from home", "wfh", "home based", "home-based", "anywhere"),
-    WorkMode.HYBRID: ("hybrid",),
+    WorkMode.REMOTE: (
+        "remote",
+        "work from home",
+        "wfh",
+        "home based",
+        "home-based",
+        "anywhere",
+        "remoto",
+        "remota",
+        "à distance",
+        "zdaln",
+        *_HOME_WORKING,
+    ),
+    WorkMode.HYBRID: (
+        "hybrid",
+        "híbrid",
+        "hibrid",
+        "ibrido",
+        "ibrida",
+        "hybryd",
+        *_HOME_WORKING,
+    ),
     WorkMode.ONSITE: (
         "on-site",
         "onsite",
@@ -128,6 +166,15 @@ WORK_MODE_WORDS = {
         "office-based",
         "work from office",
         "wfo",
+        "vor ort",
+        "präsenz",
+        "presencial",
+        "présentiel",
+        "sur site",
+        "in sede",
+        "op kantoor",
+        "op locatie",
+        "stacjonarn",
     ),
 }
 

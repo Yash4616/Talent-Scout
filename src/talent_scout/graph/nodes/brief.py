@@ -259,11 +259,9 @@ def template_brief(state: ScoutState) -> dict:
     narrative = BriefNarrative(
         summary=_two_or_three_sentences(candidates),
         insights=[InsightText(insight_id=i.id, text=i.default_text) for i in state["insights"]],
-        outlook_reason=(
-            ("Not enough data to judge; indicative only. " if not outlook.sufficient_data else "")
-            + f"{outlook.label.value}: "
-            + "; ".join(outlook.signals[:3])
-        ),
+        # with too little data the brief's outlook line already says "not enough data to
+        # judge" (sufficient_data in the JSON), so the reason does not repeat it
+        outlook_reason=f"{outlook.label.value}: " + "; ".join(outlook.signals[:3]),
         suggested_title=titles[0],
         lead_skills=skills[:5],
     )
@@ -309,6 +307,22 @@ def _salary_band(state: ScoutState) -> tuple[SalaryBand | None, str]:
     ), note
 
 
+def _lead_skills_note(state: ScoutState, chosen: int) -> str:
+    """Says what the shares mean, or why none is recommended, so the line is never blank."""
+    n = state["stats"].extraction_coverage
+    if not n:
+        return "No posting text was analysed, so no skill can be recommended."
+    if not chosen:
+        return (
+            f"No skill was named in at least {T.SKILL_MIN_POSTINGS} of the {n} analysed "
+            "postings, so none is recommended. Use the client's own requirements."
+        )
+    return (
+        f"Shares of the {n} analysed postings. They are lower bounds: the jobs API returns only "
+        "the first 500 characters of each posting, so skills named further down are missed."
+    )
+
+
 def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     n: BriefNarrative = state["narrative"]
     resolved, stats, outlook = state["resolved"], state["stats"], state["outlook"]
@@ -321,6 +335,11 @@ def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     top_title = next(
         (t for t in (stats.core_titles or stats.top_titles) if t.title == n.suggested_title), None
     )
+    lead_skills = [
+        LeadSkill(skill=s, share=skill_stats[s].share, postings=skill_stats[s].postings)
+        for s in n.lead_skills
+        if s in skill_stats
+    ]
     brief = MarketBrief(
         role=resolved.role,
         location=state["plan"].location_label,
@@ -348,11 +367,8 @@ def finalize(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             ),
             salary_band=band,
             salary_note=band_note,
-            lead_skills=[
-                LeadSkill(skill=s, share=skill_stats[s].share, postings=skill_stats[s].postings)
-                for s in n.lead_skills
-                if s in skill_stats
-            ],
+            lead_skills=lead_skills,
+            lead_skills_note=_lead_skills_note(state, len(lead_skills)),
         ),
         hiring_outlook=HiringOutlook(
             label=outlook.label,

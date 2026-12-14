@@ -6,7 +6,22 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from talent_scout.analysis.geo import ADZUNA_COUNTRIES
 from talent_scout.schemas.common import Seniority, WorkMode, truncate_to
+
+# Country names and common non-ISO spellings -> the Adzuna country code
+_COUNTRY_NAMES = {name.lower(): code for code, (name, _) in ADZUNA_COUNTRIES.items()} | {
+    "uk": "gb",
+    "great britain": "gb",
+    "britain": "gb",
+    "england": "gb",
+    "scotland": "gb",
+    "wales": "gb",
+    "northern ireland": "gb",
+    "usa": "us",
+    "united states of america": "us",
+    "america": "us",
+}
 
 
 class HiringRequest(BaseModel):
@@ -50,9 +65,10 @@ class HiringRequest(BaseModel):
     def _country(cls, v: str | None) -> str | None:
         if v is None:
             return None
-        v = v.strip().lower()
-        if v == "uk":  # common non-ISO spelling
-            v = "gb"
+        v = " ".join(v.strip().lower().replace(".", "").split())
+        # a model sometimes writes the name ("United Kingdom", "USA") instead of the code;
+        # dropping it would make the agent ask which country London is in
+        v = _COUNTRY_NAMES.get(v, v)
         return v if len(v) == 2 and v.isalpha() else None
 
     @field_validator("role")

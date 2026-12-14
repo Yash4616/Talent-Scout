@@ -1,0 +1,5 @@
+# The app's own styles (app/streamlit_app.py) use a light palette: dark ink on light surfaces.
+# Pin the light theme so a viewer whose system is in dark mode doesn't get dark text on a dark
+# background.
+[theme]
+base = "light"

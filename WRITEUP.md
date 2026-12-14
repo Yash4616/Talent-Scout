@@ -93,6 +93,10 @@ Further known limits:
     warning says so.
 - **Pay-period guesses.** An unstated period is inferred from magnitude. A part-time annual
   figure can be mistaken for monthly pay.
+- **Found late (fixed 2026-12-14):** "0% remote" was tagged High with 3 of 83 postings
+  stating a work mode (the tag now depends on how many state one); a jobs API failing every
+  search produced a "0 postings" brief (the run now stops with the reason). Non-English place
+  names are still unchecked live.
 - **Wording vs digits.** The grounding check catches invented figures and fraction words ("a
   third", "one in four" must be within 5 points of a computed share), but not vague claims
   ("most employers").
@@ -111,4 +115,4 @@ Further known limits:
 3. **Add a second data source** to cross-check volume and pay.
 4. **Add supply-side signals** so "Hard to fill" measures more than demand.
 5. **Embeddings-based skill clustering** instead of an alias table plus an LLM pass.
-6. **Grow the labelled eval sets** beyond the current 62 cases and run them on a schedule.
+6. **Grow the labelled eval sets** (63 cases today) and run them on a schedule.

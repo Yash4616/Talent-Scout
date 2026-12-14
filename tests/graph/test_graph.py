@@ -14,6 +14,7 @@ from talent_scout.schemas.brief import BriefNarrative
 from talent_scout.schemas.common import Outlook
 from talent_scout.schemas.request import Ambiguity, ClarityAssessment, HiringRequest
 from talent_scout.schemas.stats import FxNote
+from talent_scout.tools.adzuna import SearchResult
 from tests.fakes import NOW, FakeJobs, ScriptedLLM, default_handlers, make_postings
 
 BANGALORE = HiringRequest(
@@ -429,3 +430,50 @@ def test_a_used_thread_cannot_start_a_second_run(graph):
     assert session.start("Data Analyst, Bangalore").status == "done"
     with pytest.raises(ValueError, match="already holds a run"):
         session.start("Data Analyst, Bangalore")
+
+
+# ---- requirements review, 2026-12-14 ------------------------------------------------------------
+class FailingJobs(FakeJobs):
+    """Every search fails the way Adzuna does with rejected keys."""
+
+    def search(self, **kw):
+        self.calls.append(kw)
+        return SearchResult(what=kw["what"], error="auth: Adzuna rejected the credentials (401)")
+
+
+def test_jobs_api_failing_everywhere_stops_instead_of_writing_an_empty_brief(graph):
+    from talent_scout.session import ScoutSession
+
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    jobs = FailingJobs({})
+    result = ScoutSession(graph, ctx(llm, jobs)).start("Data Analyst, Bangalore")
+    assert result.status == "aborted" and "brief" not in result.values
+    assert "jobs API failed on every search" in result.values["abort_reason"]
+    assert result.values["broaden_count"] == 0  # no broadening against a failing API
+    assert len(jobs.calls) == 1  # the one planned search, not repeated twice more
+    assert "BriefNarrative" not in llm.calls
+
+
+def test_brief_markdown_sections_and_lead_skills_note(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    _, snap = start(
+        graph, "Data Analyst, Bangalore", ctx(llm, FakeJobs({"data analyst": make_postings(80)}))
+    )
+    md = snap.values["brief_markdown"]
+    lines = md.splitlines()
+    # a bold heading straight after a list line is read as part of that bullet (CommonMark)
+    for i, line in enumerate(lines):
+        if line.startswith("**") and not line.startswith("**Hiring outlook"):
+            assert lines[i - 1] == "", f"no blank line before {line!r}"
+    rec = snap.values["brief"].recommendations
+    assert rec.lead_skills and "lower bounds" in rec.lead_skills_note
+    assert f"({rec.lead_skills[-1].share:.0%}). Shares of the 80 analysed postings" in md
+
+
+def test_no_data_brief_says_why_no_skill_is_recommended(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, FakeJobs({})))
+    md = snap.values["brief_markdown"]
+    assert "**Lead the job description with:** no skill recommended. No posting text" in md
+    # the banner already says it; the template reason no longer repeats it word for word
+    assert "Not enough data to judge; indicative only" not in md

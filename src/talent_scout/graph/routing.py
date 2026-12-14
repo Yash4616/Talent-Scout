@@ -83,7 +83,9 @@ def _all_variants_searched(state: ScoutState) -> bool:
 
 def route_enough_postings(
     state: ScoutState,
-) -> Literal["prepare_analysis", "broaden_search", "compute_stats"]:
+) -> Literal["prepare_analysis", "broaden_search", "compute_stats", "__end__"]:
+    if state.get("abort_reason"):
+        return END  # the jobs API failed on every search: there is nothing to analyse
     if state.get("enough_postings"):
         return "prepare_analysis"
     if state.get("broaden_count", 0) < T.MAX_BROADENS:

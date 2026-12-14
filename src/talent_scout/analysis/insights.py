@@ -36,6 +36,18 @@ def fmt_pct(share: float) -> str:
     return f"{share:.0%}"
 
 
+def work_mode_confidence(flexible: int, stated: int, n: int) -> tuple[Confidence, str]:
+    """The share is over every analysed posting, but it can only be as sure as the number of
+    postings that say anything about work mode: a posting that is silent is not on-site."""
+    conf, why = proportion_confidence(flexible, n)
+    coverage = f"work mode stated in {stated} of {n} postings"
+    if stated < T.WORK_MODE_MIN_STATED:
+        return Confidence.LOW, f"{why}; only {coverage}, so the share is a lower bound"
+    if conf is Confidence.HIGH and stated / n < T.WORK_MODE_HIGH_MIN_STATED_SHARE:
+        return Confidence.MEDIUM, f"{why}; {coverage}, so the share is a lower bound"
+    return conf, f"{why}; {coverage}"
+
+
 def build_insights(
     stats: MarketStats,
     role: str,
@@ -251,7 +263,8 @@ def build_insights(
     w = stats.work_mode
     if n and w.known:
         flexible = w.remote + w.hybrid
-        conf, why = proportion_confidence(flexible, n)
+        unstated = max(n - w.known, 0)
+        conf, why = work_mode_confidence(flexible, w.known, n)
         out.append(
             Insight(
                 id="work_mode",
@@ -262,10 +275,13 @@ def build_insights(
                     "onsite": str(w.onsite),
                     "flexible_share": fmt_pct(flexible / n),
                     "analysed": str(n),
+                    "stated": str(w.known),
+                    "unstated": str(unstated),
                 },
                 default_text=(
                     f"{fmt_pct(flexible / n)} of postings explicitly offer remote or hybrid work "
-                    f"({w.remote} remote, {w.hybrid} hybrid, {w.onsite} on-site, the rest unstated)."
+                    f"({w.remote} remote, {w.hybrid} hybrid, {w.onsite} on-site; {unstated} of "
+                    f"{n} do not state a work mode)."
                 ),
                 n_postings=n,
                 confidence=conf,

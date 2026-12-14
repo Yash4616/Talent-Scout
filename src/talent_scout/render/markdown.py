@@ -33,7 +33,7 @@ _TEMPLATE = """\
 {% else -%}
 - **Salary band:** not recommended. {{ b.recommendations.salary_note }}
 {% endif -%}
-- **Lead the job description with:** {% for s in b.recommendations.lead_skills %}{{ s.skill }} ({{ "{:.0%}".format(s.share) }}){{ ", " if not loop.last }}{% endfor %}
+- **Lead the job description with:** {% for s in b.recommendations.lead_skills %}{{ s.skill }} ({{ "{:.0%}".format(s.share) }}){{ ", " if not loop.last else "." }}{% else %}no skill recommended.{% endfor %}{% if b.recommendations.lead_skills_note %} {{ b.recommendations.lead_skills_note }}{% endif %}
 
 ## Outlook signals
 
@@ -49,8 +49,7 @@ _TEMPLATE = """\
 - **Data:** {{ b.run_notes.data_source }}, generated {{ b.run_notes.generated_at.strftime("%Y-%m-%d %H:%M UTC") }}
 {% if b.run_notes.seconds_by_stage -%}
 - **Time by stage (s):** {% for k, v in b.run_notes.seconds_by_stage.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
-{% endif -%}
-
+{% endif %}
 {% if b.run_notes.questions_asked -%}
 **Questions asked**
 

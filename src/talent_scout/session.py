@@ -28,11 +28,12 @@ NODE_LABELS = {
     "load_prefs": "Loading saved preferences",
     "intake": "Reading the hiring request",
     "assess_clarity": "Checking whether the request is clear",
+    "clarify": "Reading your answers",
     "incorporate_answers": "Applying your answers",
     "assume_defaults": "Proceeding on stated assumptions",
     "resolve_request": "Resolving location and currency",
     "plan_search": "Drafting the search plan",
-    "review_plan": "Plan reviewed",
+    "review_plan": "Reading your plan decision",
     "fetch_agent": "Agent choosing searches",
     "run_tools": "Fetching job postings",
     "fetch_direct": "Fetching job postings (direct)",
@@ -123,6 +124,7 @@ class ScoutSession:
         raw_request: str,
         user_id: str = "anonymous",
         on_event: Callable[[str, dict], None] | None = None,
+        on_start: Callable[[str], None] | None = None,
     ) -> RunResult:
         # One run per thread: list fields accumulate through reducers, so a second request on a
         # used thread would mix two runs' postings and notes. Resume it, or use a new thread.
@@ -134,19 +136,30 @@ class ScoutSession:
         # was deleted) belong to an older run, so start from zero and overwrite them.
         self.context.timer.restore(None)
         self._save_timing()
-        return self._drive({"raw_request": raw_request, "user_id": user_id}, on_event)
+        return self._drive({"raw_request": raw_request, "user_id": user_id}, on_event, on_start)
 
-    def resume(self, value: Any, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
-        return self._drive(Command(resume=value), on_event)
+    def resume(
+        self,
+        value: Any,
+        on_event: Callable[[str, dict], None] | None = None,
+        on_start: Callable[[str], None] | None = None,
+    ) -> RunResult:
+        return self._drive(Command(resume=value), on_event, on_start)
 
-    def continue_run(self, on_event: Callable[[str, dict], None] | None = None) -> RunResult:
+    def continue_run(
+        self,
+        on_event: Callable[[str, dict], None] | None = None,
+        on_start: Callable[[str], None] | None = None,
+    ) -> RunResult:
         """Carry on an incomplete run from its last checkpoint (no input needed)."""
-        return self._drive(None, on_event)
+        return self._drive(None, on_event, on_start)
 
     def current(self) -> RunResult:
         return self._result()
 
-    def _drive(self, payload: Any, on_event) -> RunResult:
+    def _drive(self, payload: Any, on_event, on_start=None) -> RunResult:
+        """`on_event(node, update)` fires when a step finishes; `on_start(node)` when one
+        begins, so a UI can name the step it is waiting on (a model call can take a minute)."""
         timer = self.context.timer
         timer.begin()  # active time runs only while the graph is driven, never during a pause
         try:
@@ -157,6 +170,8 @@ class ScoutSession:
                 ):
                     if mode == "tasks":
                         timer.on_task_event(chunk)
+                        if on_start and "input" in chunk and chunk.get("name"):
+                            on_start(chunk["name"])  # a start event; finish events carry "result"
                         continue
                     for node, update in chunk.items():
                         if node != "__interrupt__" and on_event:

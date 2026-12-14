@@ -5,13 +5,20 @@ A human-in-the-loop agent built with **LangGraph + LangChain**. It turns a hirin
 are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
 Every number traces back to real Adzuna job postings.
 
-> **Status (2026-12-13):** the offline suite (127 tests) passes, and the agent has been run
+> **Status (2026-12-14):** the offline suite (237 tests) passes, and the agent has been run
 > live end to end against Adzuna and Groq. A "Data Analyst, Delhi" run took 180 s, down from
 > about 6 minutes before the speed work below. Phase 0 checks are recorded in
-> [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals (62
-> hand-labelled cases) have been run in part; [docs/eval_results.md](docs/eval_results.md)
-> holds the latest results. Values marked *PROVISIONAL* in `src/talent_scout/config.py`
-> (the outlook cut-offs) are not yet calibrated.
+> [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals were run
+> once on 2026-12-14 (prompt version .12): 59 of 63 cases passed, see
+> [docs/eval_results.md](docs/eval_results.md). Values marked *PROVISIONAL* in
+> `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
+
+**Deliverables in this repo:**
+- Write-up: [WRITEUP.md](WRITEUP.md) (architecture, human-in-the-loop, failure modes, what's next)
+- Sample runs: [samples/data_analyst_bangalore](samples/data_analyst_bangalore) (clear request,
+  no pause) and [samples/engineer_texas](samples/engineer_texas) (ambiguous request, clarifying
+  pause). Each has `brief.json`, `brief.md`, `questions.md` and the evidence in `postings.jsonl`
+- Demo script: [docs/DEMO.md](docs/DEMO.md); review log: [docs/AUDIT_2026-12-13.md](docs/AUDIT_2026-12-13.md)
 
 ## How it works
 
@@ -52,7 +59,7 @@ The full auto-generated graph is in [docs/graph.mmd](docs/graph.mmd)
 | Resolve | `resolve_request` | Pure code: Adzuna country, `where`, currency. Unsupported countries stop the run rather than produce an invented brief |
 | Plan + HITL #2 | `plan_search`, `review_plan` | The LLM drafts title variants; location comes from code. The user can approve, edit (validated by Pydantic) or cancel |
 | Fetch | `fetch_agent`, `run_tools`, `fetch_direct` | Each round opens by searching every approved title variant in parallel (title-only search, so results are precise). The model, bound to `search_jobs`, then sees the results and decides whether further searches are worth making. The round ends without another model turn once the target is reached or searches stop adding postings. Postings go into typed state; the model sees one-line summaries |
-| Gate | `process_postings`, `broaden_search` | Only *relevant* postings count toward "enough". Titles containing the requested role are accepted in code unless they carry a warning word (intern, manager, trainer, course...). Every other title is judged by the LLM in batches of 30, and titles the model skips are asked again once. A seniority or work mode the user never stated is cleared in code before the search is planned. Broadening runs at most twice and each level strictly widens the search (level 1 adds synonyms and searches descriptions as well as titles) |
+| Gate | `process_postings`, `broaden_search` | Only *relevant* postings count toward "enough". Internships are excluded in code unless one was asked for, including their names in the other languages of Adzuna's countries (Praktikum, Werkstudent, stagiaire, prácticas...). Titles containing the requested role are accepted in code unless they carry a warning word (trainee, manager, trainer, course...). Every other title is judged by the LLM in batches of 30, and titles the model skips are asked again once. A seniority or work mode the user never stated is cleared in code before the search is planned. Broadening runs at most twice and each level strictly widens the search (level 1 adds synonyms and searches descriptions as well as titles) |
 | Analysis | `prepare_analysis`, `analyse_batch` (via `Send`), `canonicalize_skills`, `compute_stats`, `build_insights` | Batches are sized by token budget and run in parallel. Each extracted fact must quote the posting verbatim. Statistics are deterministic |
 | Brief | `write_brief`, `validate_brief`, `template_brief`, `finalize` | Pydantic structured output, then a grounding validator. It retries with error feedback, then falls back to a template that is correct by construction |
 
@@ -108,7 +115,9 @@ Each run writes these files to `runs/<request>_<thread>/`:
   extracted skills.
 
 In the web UI the thread id is kept in the URL, so refreshing the page mid-pause resumes the
-run from the SQLite checkpoint.
+run from the SQLite checkpoint. While the agent works, the status line names the step in progress
+and its elapsed time (the graph runs in a worker thread), and a submitted form is replaced by a
+one-line summary of what was sent.
 
 ## Accuracy safeguards
 
@@ -129,7 +138,9 @@ run from the SQLite checkpoint.
    another currency is rejected. Counts, confidence tags and salary bands are copied from code
    into the final brief, never from the model.
 5. **Claims tied to quotes.** An extracted skill must be named in its own quote ("BI tools"
-   does not support "Power BI"), and a work mode needs its keyword in the quote. Skills that
+   does not support "Power BI"), and a work mode needs its keyword in the quote (English, plus
+   the common German, French, Spanish, Italian, Dutch, Polish and Portuguese words such as
+   "Homeoffice", "télétravail", "teletrabajo", "presencial"). Skills that
    restate the role ("Data Analysis" for a Data Analyst) or appear in fewer than 3 postings
    are not reported, and a skill share needs 5 mentions for Medium confidence, 15 for High.
 6. **No verdict without data.** Below 30 relevant postings the hiring outlook is marked "not
@@ -139,7 +150,8 @@ run from the SQLite checkpoint.
    | Failure | What happens |
    |---|---|
    | LLM returns malformed output | Retried once with the error fed back, then the next provider is tried |
-   | Adzuna returns 429, times out or errors | Backoff that honours `Retry-After`; pages already fetched are kept |
+   | Adzuna returns 429, times out or errors | Backoff that honours `Retry-After`; pages already fetched are kept. A search that still fails is listed in the run notes ("1 of 4 searches failed ...") |
+   | Every Adzuna search fails (rejected keys, outage) | The run stops with the reason and no brief. Broadening would only repeat the failing calls, and a brief built from zero postings would read as a market with no jobs |
    | A batch fails | It is split in half and retried, then reported |
    | The model doesn't call the search tool, or is down | The plan's searches already ran at the start of the round; the run continues with them |
    | A provider keeps failing (quota used up, outage) | Its circuit breaker opens for 90 s and calls go straight to the next provider |
@@ -176,6 +188,7 @@ All thresholds live in `config.py` (`Thresholds`).
 | Confidence: demand | High if at least 30 relevant postings were found without broadening. Medium if that needed broadening. Low if still below 30 | Broadening means local demand is thin |
 | Hiring outlook | Points rubric: posting volume per week, employer breadth, freshness, seniority, broadening. *PROVISIONAL cut-offs* | See the limitations below |
 | Salary band shown | Only with ≥ 5 disclosed salaries | Fewer is anecdote, not a band |
+| Confidence: work-mode share | As for shares, but Low when fewer than 15 postings state a work mode, and at most Medium while fewer than half state one | Most 500-character snippets never mention work mode; a silent posting is not an on-site one, so "0% remote" over 83 postings of which 3 say anything is not a finding |
 | Freshness share | Share of postings from the last 30 days that were posted in the last 7. Skipped when the search window is 7 days or less | A widened 60-day search would otherwise make the market look staler |
 | Market-size estimate | Adzuna's total for the search, scaled by the relevance rate seen in the sample. Shown only when every search that returned postings shared one area, radius and window | Totals from different scopes can't be combined honestly |
 
@@ -217,6 +230,11 @@ tests/           unit/ (analysis, client, router) · graph/ (end-to-end with scr
 - **Pay-period inference.** When a posting doesn't state the period, it is inferred from
   magnitude. A low part-time annual salary can be mistaken for monthly pay.
 - **FX.** Currency conversion uses a single ECB reference rate on the run date.
+- **Other languages.** Work-mode and internship words cover the main languages of Adzuna's
+  countries, and the plan prompt asks for the titles employers in that country use. Place names
+  are passed to Adzuna as the model writes them ("Munich", region "Bavaria"); that spelling has
+  not been checked live outside English-speaking countries. If the region name does not match
+  Adzuna's labels, the location check switches itself off and says so.
 - **Free-tier limits.** Groq's free tier allows 8,000 tokens per minute per model (from its
   response headers). Analysing hundreds of postings is slow unless fallback providers are
   configured; caches make re-runs cheap.

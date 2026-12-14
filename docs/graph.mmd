@@ -53,6 +53,7 @@ graph TD;
 	plan_search -.-> review_plan;
 	prepare_analysis -.-> analyse_batch;
 	prepare_analysis -.-> canonicalize_skills;
+	process_postings -.-> __end__;
 	process_postings -.-> broaden_search;
 	process_postings -.-> compute_stats;
 	process_postings -.-> prepare_analysis;

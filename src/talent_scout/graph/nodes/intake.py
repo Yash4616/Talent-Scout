@@ -344,7 +344,10 @@ def heuristic_ambiguities(req: HiringRequest) -> list[Ambiguity]:
                 field="location",
                 issue="A whole state, or one city in it?",
                 question=f"The whole of {req.region}, or a specific city?",
-                options=[f"Whole of {req.region}"],
+                options=[
+                    f"Whole of {req.region}",
+                    *geo.US_STATE_CITIES.get(req.region.lower(), ())[:4],
+                ],
                 default_assumption=f"Whole of {req.region}",
             )
         )
@@ -366,11 +369,20 @@ def missing_role_ambiguity(round_no: int) -> Ambiguity:
     )
 
 
+def _unanswered(ambiguities: list[Ambiguity], qa: list[QAPair]) -> list[Ambiguity]:
+    """Heuristic questions minus those the user already answered. A "whole of Utah" answer
+    leaves the city empty, so the "whole state or a city?" rule would otherwise ask again
+    (the clarity model is told not to re-ask; the code rules need the same check)."""
+    answered = {q.field for q in qa if not q.assumed and not _VAGUE.match(q.answer)}
+    return [a for a in ambiguities if a.field not in answered]
+
+
 def assess_clarity(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     req = state["request"]
     round_no = state.get("clarify_rounds", 0) + 1
     hard = deterministic_ambiguities(req)
     update: dict[str, Any] = {}
+    qa = state.get("qa_log", [])
     if role_absent(req):
         # The answer is already known: the role must be asked. No clarity-model call; the cheap
         # location rules ride along so the user can answer everything in one round. Once the
@@ -383,7 +395,7 @@ def assess_clarity(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     elif state.get("clarify_rounds", 0) >= T.MAX_CLARIFY_ROUNDS:
         # No more questions can be asked: what is still unclear becomes a recorded assumption,
         # so the cheap heuristics are enough and a model call would be wasted.
-        soft = heuristic_ambiguities(req)
+        soft = _unanswered(heuristic_ambiguities(req), qa)
     else:
         try:
             res = runtime.context.llm.structured(
@@ -395,7 +407,7 @@ def assess_clarity(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             soft = res.value.ambiguities
             update["models_used"] = [res.model]
         except StructuredOutputError as exc:
-            soft = heuristic_ambiguities(req)
+            soft = _unanswered(heuristic_ambiguities(req), qa)
             update["warnings"] = [f"Clarity LLM unavailable, used heuristics ({exc})"]
 
     merged: list[Ambiguity] = []

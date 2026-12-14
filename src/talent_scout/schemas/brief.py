@@ -72,6 +72,10 @@ class Recommendations(BaseModel):
     salary_band: SalaryBand | None
     salary_note: str
     lead_skills: list[LeadSkill]
+    lead_skills_note: str = Field(
+        default="",
+        description="What the skill shares are measured over, or why no skill is recommended",
+    )
 
 
 class HiringOutlook(BaseModel):

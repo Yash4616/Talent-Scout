@@ -10,7 +10,8 @@ Every number traces back to real Adzuna job postings.
 > 355 relevant postings, took 3.5 minutes; the same market took about 6 minutes before
 > in-depth reading was capped at a sample of 120 (see Speed and caching). Phase 0 checks are recorded in
 > [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals were run
-> on 2026-12-14 (prompt versions .12 and .14): 59 of 63 cases passed both times, see
+> on 2026-12-14: 59 of 63 cases passed on prompt .14 and 62 of 63 on .15, plus 8 of 12
+> held-out cases (all titles; no held-out posting had every skill found), see
 > [docs/eval_results.md](docs/eval_results.md). Values marked *PROVISIONAL* in
 > `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
 

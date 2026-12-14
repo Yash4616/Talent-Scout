@@ -222,7 +222,26 @@ def test_extraction_prompt_excludes_the_employers_own_designations():
     assert "its own programmes, frameworks, benefits or culture" in prose
     assert "Benner's model" in prose and "shared governance" in prose
     assert "only when the candidate is asked to know or use it" in prose
-    assert PROMPT_VERSION == "2026-12-14.14"
+    assert PROMPT_VERSION == "2026-12-14.15"
+
+
+def test_prompts_state_the_general_rules_the_evals_found_missing():
+    """Live evals (2026-12-14.14) lost a library named in brackets after a language, a practice
+    written as an acronym and a named accounting task, and accepted an intern title for "any"
+    seniority. The fixes are general rules, so no eval string may appear in the prompts."""
+    from talent_scout.prompts.analysis import EXTRACT_SYSTEM
+    from talent_scout.prompts.search import RELEVANCE_SYSTEM
+
+    extract = " ".join(EXTRACT_SYSTEM.split())
+    assert "every item in brackets, slashes, lists" in extract
+    assert "One quote may back several skills" in extract
+    assert "named procedures of the trade" in extract and "practices (acronyms too)" in extract
+    relevance = " ".join(RELEVANCE_SYSTEM.split())
+    assert "trainee, apprentice, graduate-scheme and working-student" in relevance
+    assert '"seniority: any" does not request them' in relevance
+    for prompt in (extract, relevance):
+        for eval_string in ("pandas", "CI/CD", "bank reconciliation", "Data Analyst Intern"):
+            assert eval_string not in prompt
 
 
 def test_heuristic_question_is_not_asked_again_once_answered():

@@ -23,7 +23,12 @@ from talent_scout.analysis.aggregate import compute_market_stats
 from talent_scout.analysis.confidence import demand_confidence
 from talent_scout.analysis.insights import build_insights as build_insight_list
 from talent_scout.analysis.outlook import assess_outlook
-from talent_scout.analysis.skills import mentioned_in, skill_key, unknown_skill_strings
+from talent_scout.analysis.skills import (
+    bracket_items,
+    mentioned_in,
+    skill_key,
+    unknown_skill_strings,
+)
 from talent_scout.analysis.text import contains_verbatim
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
@@ -34,7 +39,12 @@ from talent_scout.prompts.analysis import (
     extract_messages,
     skill_canon_messages,
 )
-from talent_scout.schemas.analysis import BatchExtraction, PostingExtraction, SkillCanonicalMap
+from talent_scout.schemas.analysis import (
+    BatchExtraction,
+    PostingExtraction,
+    SkillCanonicalMap,
+    SkillMention,
+)
 from talent_scout.schemas.common import WorkMode
 from talent_scout.schemas.posting import Posting
 
@@ -209,6 +219,13 @@ def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction
         if contains_verbatim(s.evidence, source) and mentioned_in(s.name, s.evidence)
     ]
     drops = len(item.skills) - len(skills)
+    # items the model's own quote lists in brackets after a skill it credited
+    have = {skill_key(s.name) for s in skills}
+    for s in list(skills):
+        for extra in bracket_items(s.name, s.evidence):
+            if skill_key(extra) not in have:
+                have.add(skill_key(extra))
+                skills.append(SkillMention(name=extra, evidence=s.evidence))
     update: dict[str, Any] = {"skills": skills}
     if item.work_mode is not WorkMode.UNKNOWN and not (
         contains_verbatim(item.work_mode_evidence, source)
@@ -216,7 +233,11 @@ def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction
     ):
         update.update(work_mode=WorkMode.UNKNOWN, work_mode_evidence=None)
         drops += 1
-    if item.salary_text and not contains_verbatim(item.salary_text, source):
+    # pay text with no figure ("Competitive salary") is not disclosed pay: kept, it would count
+    # the posting as disclosing pay (an unparseable figure still counts as disclosed)
+    if item.salary_text and not (
+        contains_verbatim(item.salary_text, source) and any(c.isdigit() for c in item.salary_text)
+    ):
         update["salary_text"] = None
         drops += 1
     return item.model_copy(update=update), drops

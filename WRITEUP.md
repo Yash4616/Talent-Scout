@@ -41,15 +41,16 @@ and browser refreshes, and a `Store` keeps preferences across threads.
 
 ## Failure modes (measured)
 
-Live evals (`pytest tests/evals -m llm`, prompt .14, 2026-12-14; `docs/eval_results.md`):
-**59 of 63 passed**, the same four misses as on prompt .12.
-- Clarity (16/16), country parsing (16/16), skill merging (12/12) and both end-to-end runs
-  (LLM-written brief, valid on the first attempt) passed every case.
-- Relevance 24/25: the model accepts "Data Analyst Intern"; code then excludes internships
-  unless one was requested.
-- Extraction is the weak suite: all expected skills found in 2 of 5 postings ("pandas" inside
-  "Python (pandas)", "CI/CD", "bank reconciliation" missed), and 1 of 5 had a non-verbatim
-  quote, which the check dropped.
+Live evals (`pytest tests/evals -m llm`, 2026-12-14; `docs/eval_results.md`): the original 63
+cases went from 59 passed (prompt .14) to **62 passed** (prompt .15). The fixes were general: a
+broader skill definition, training places in any language treated as a separate market, and
+items listed in brackets after a credited skill read from the model's own quote.
+- Relevance 25/25 and skill extraction 5/5 on the original cases; the one new miss is a clarity
+  case (an unneeded role question), with a prompt that did not change.
+- **Held-out cases** written before the fixes (four postings from warehouse, marketing,
+  mechanical and medical-billing ads; eight titles) show the limit honestly: titles 8/8, but no
+  held-out posting had every expected skill found (missed: cycle counting, FIFO, FEA, CRO,
+  denial management, prior authorization). Skill recall from snippets is the weakest part.
 
 - **Demand is not difficulty.** No candidate-supply data exists, so "Hard to fill" means high
   demand pressure; the rubric cut-offs are reasoned, not calibrated.

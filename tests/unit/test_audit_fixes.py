@@ -37,6 +37,28 @@ def test_skill_must_be_named_in_its_own_evidence():
     assert not mentioned_in("R", "reporting")  # short names must be whole words
 
 
+def test_short_names_with_inner_punctuation_are_whole_words():
+    # "GD&T" quoted exactly was rejected: the word split read it as "gd" and "t"
+    assert mentioned_in("GD&T", "produce drawings with GD&T,")
+    assert mentioned_in("P&L", "own the P&L")
+    assert mentioned_in("R&D", "(R&D)")
+    assert mentioned_in("R", "Python/R")  # slash-joined short names still split
+    assert not mentioned_in("GD&T", "GD and T drawings")
+    assert not mentioned_in("P&L", "plans")  # still whole words, not substrings
+
+
+def test_verify_drops_pay_text_without_a_figure():
+    posting = make_postings(1)[0].model_copy(
+        update={"description": "Competitive package. Pay: $45/hour plus shift differential."}
+    )
+    no_figure = PostingExtraction(posting_id=posting.id, salary_text="Competitive package.")
+    checked, drops = verify(no_figure, posting)
+    assert checked.salary_text is None and drops == 1
+    with_figure = PostingExtraction(posting_id=posting.id, salary_text="$45/hour")
+    checked, drops = verify(with_figure, posting)
+    assert checked.salary_text == "$45/hour" and drops == 0
+
+
 def test_verify_drops_claims_their_quotes_do_not_support():
     posting = make_postings(1)[0].model_copy(
         update={"description": "Use BI tools daily. Hybrid working available."}

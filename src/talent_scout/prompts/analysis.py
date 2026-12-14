@@ -12,9 +12,16 @@ EXTRACT_SYSTEM = """You extract facts from job postings for market analysis. Eac
 may be a truncated snippet. Extract only what the text says; never infer from the title alone.
 
 For each posting return one item with the posting's id copied exactly:
-- skills: what a candidate must KNOW or be able to USE: tools, technologies, programming
-  languages, named methods, certifications, named regulations or standards ("SQL", "Power BI",
-  "A/B testing", "financial modelling", "CPA", "IFRS").
+- skills: what a candidate must KNOW, USE or DO, required or preferred: tools, software,
+  libraries, technologies, programming languages, named methods and practices (acronyms too),
+  named procedures of the trade, certifications, named regulations or standards ("SQL",
+  "Power BI", "A/B testing", "financial modelling", "CPA", "IFRS", "HACCP", "BIM",
+  "payroll processing", "conveyancing").
+  Each named item counts on its own, including every item in brackets, slashes, lists and
+  "and"/"or" phrases, and the term before a bracket: "Revit (Dynamo, Navisworks)" gives Revit,
+  Dynamo and Navisworks; "AutoCAD/Revit" and "React or Angular" give both. One quote may back
+  several skills.
+  A named procedure the candidate performs is a skill; a generic duty is not.
   Exclude: generic traits ("communication", "team player", "attention to detail"); department
   or team names ("Sales", "Engineering", "Customer Success"); the company's products, markets
   or business metrics ("OEM", "deposits", "lead conversion"); the employer's own credentials,
@@ -26,8 +33,6 @@ For each posting return one item with the posting's id copied exactly:
   the candidate is asked to know or use it, not when the employer says it works that way.
   Use the common short name. Each skill needs `evidence`: the exact words
   from the posting (a verbatim copy, at most 8 words). If you cannot quote it, leave it out.
-  List every skill separately, including ones inside lists, "and"/"or" phrases and brackets:
-  "Java (Spring Boot)" gives Java and Spring Boot; "React or Angular" gives both.
   Give the bare skill name without words like "skills", "experience", "knowledge" or
   "pipelines": "strong Excel skills" -> "Excel".
 - work_mode: "remote", "hybrid" or "onsite" only if the text says so explicitly, with the exact

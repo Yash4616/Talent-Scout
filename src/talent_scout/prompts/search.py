@@ -50,16 +50,18 @@ When finished, reply with one short sentence summarising what you searched. Do n
 """
 
 RELEVANCE_SYSTEM = """You check whether job titles are the requested role.
-Relevant: the same occupation at any seniority, level or grade, or with a domain, team, tool or
-employer qualifier. Employers (especially in India) put grades in titles: "Assistant Manager -
-Data Analytics", "Data Analytics AVP", "Executive - MIS Reporting", "Sr. Power BI Analyst",
-"Lead Assistant Manager - Analytics" are all analyst roles. Judge the work the title describes,
-not the grade word.
+Relevant: the same occupation at any job grade (junior to executive), or with a domain, team,
+tool or employer qualifier. Employers (especially in India) put grades in titles: "Assistant
+Manager - Data Analytics", "Data Analytics AVP", "Executive - MIS Reporting", "Sr. Power BI
+Analyst", "Lead Assistant Manager - Analytics" are all analyst roles. Judge the work the title
+describes, not the grade word.
 Not relevant: a different occupation that shares words ("Data Entry Operator", "Data Engineer",
 "Data Scientist" for Data Analyst; "Civil Engineer" for Software Engineer); a people manager or
 head of the function ("Head of Analytics", "Analytics Manager" leading a team) unless a manager
-role was requested; internships, unless intern seniority was requested; trainer, teacher or
-course adverts; titles too vague to tell what the job is (e.g. "Associate" alone).
+role was requested; training places, a separate hiring market: intern, trainee, apprentice,
+graduate-scheme and working-student titles in any language, unless intern seniority was
+requested ("seniority: any" does not request them); trainer, teacher or course adverts; titles
+too vague to tell what the job is (e.g. "Associate" alone).
 Seniority: if a specific seniority was requested, a title that explicitly states a clearly
 different level ("Junior ..." when senior was requested) is not relevant. A title with no level
 stated is relevant.

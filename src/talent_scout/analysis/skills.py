@@ -261,6 +261,92 @@ def _compact(text: str) -> str:
     return re.sub(r"[^a-z0-9+#]", "", text.lower())
 
 
+# Bracketed lists after a skill the model credited: "Excel (VLOOKUP, pivot tables)". The model
+# often credits only the head term (live evals, prompt .15), so the listed items are read from
+# ITS OWN quote: never from other text, so boilerplate is not swept in (unlike the reverted
+# run-wide matching). Items that are qualifiers, not skills, are dropped.
+_BRACKET = re.compile(r"\(([^()]{1,80})\)")
+_LIST_SPLIT = re.compile(r"\s*(?:[,;/|]|\band\b|\bor\b|&(?=\s))\s*", re.IGNORECASE)
+_LIST_LEAD = re.compile(
+    r"^(?:e\.?\s?g\.?|i\.?\s?e\.?|eg|such as|like|incl\.?|including|esp\.?|especially)\s+",
+    re.IGNORECASE,
+)
+_NOT_ITEMS = {
+    "preferred",
+    "required",
+    "mandatory",
+    "optional",
+    "desirable",
+    "essential",
+    "must",
+    "plus",
+    "a plus",
+    "bonus",
+    "nice to have",
+    "good to have",
+    "equivalent",
+    "or equivalent",
+    "similar",
+    "etc",
+    "any",
+    "all",
+    "other",
+    "others",
+    "basic",
+    "intermediate",
+    "advanced",
+    "expert",
+    "beginner",
+    "proficient",
+    "strong",
+    "good",
+    "hands-on",
+    "knowledge",
+    "experience",
+    "certified",
+    "certification",
+    "preferably",
+    "ideally",
+    "minimum",
+    "min",
+    "div",
+    "all genders",
+    "gn",
+    "mwd",
+    "mfd",
+    "fmx",
+    "mfx",
+}
+_EXPERIENCE = re.compile(r"\d|\byears?\b|\byrs?\b|\bmonths?\b", re.IGNORECASE)
+
+
+def bracket_items(name: str, evidence: str) -> list[str]:
+    """Items listed in brackets right after `name` in the quote: "Python (pandas, NumPy)" for
+    Python gives ["pandas", "NumPy"]. Empty when the bracket does not follow the skill, or holds
+    qualifiers ("SQL (3+ years)", "Java (preferred)", "(m/w/d)")."""
+    out: list[str] = []
+    for m in _BRACKET.finditer(evidence):
+        # the bracket must come right after the skill: its last words are the skill's name
+        before = evidence[: m.start()].split()
+        if not before or not mentioned_in(name, " ".join(before[-len(name.split()) :])):
+            continue
+        for raw in _LIST_SPLIT.split(m.group(1)):
+            item = _LIST_LEAD.sub("", raw.strip(" .:-")).strip(" .:-")
+            low = item.lower()
+            if (
+                len(item) < 2
+                or len(item) > 40
+                or len(item.split()) > 4
+                or not re.search(r"[a-z]", low)
+                or low in _NOT_ITEMS
+                or _EXPERIENCE.search(item)
+                or _compact(item) == _compact(name)
+            ):
+                continue
+            out.append(item)
+    return out
+
+
 def mentioned_in(name: str, evidence: str) -> bool:
     """Does the quoted evidence actually name this skill?
 
@@ -279,6 +365,8 @@ def mentioned_in(name: str, evidence: str) -> bool:
         names.add(_compact(canon))
         names |= {alias for alias, target in _COMPACT_ALIASES.items() if target == canon}
     words = set(re.findall(r"[a-z0-9+#]+", evidence.lower()))
+    # a short name written with inner punctuation ("GD&T", "P&L") is one word, not "gd" and "t"
+    words |= {_compact(w) for w in evidence.split()}
     for n in names:
         if not n:
             continue

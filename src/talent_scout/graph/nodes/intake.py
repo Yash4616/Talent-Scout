@@ -546,6 +546,31 @@ def assume_defaults(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
 
 
 # ---- resolution ---------------------------------------------------------------------------------
+_MODE_WORDS = {WorkMode.REMOTE: "remote", WorkMode.HYBRID: "hybrid", WorkMode.ONSITE: "on-site"}
+
+
+def unfiltered_request_notes(req: HiringRequest) -> list[str]:
+    """Run notes for what the user asked for that the search cannot apply, so nothing in the
+    request is silently ignored: the jobs API has no work-mode filter, and other stated details
+    are kept as notes only."""
+    notes = []
+    word = _MODE_WORDS.get(req.work_mode) if req.work_mode else None
+    if word:
+        notes.append(
+            f"{word.capitalize()} work was requested; the jobs API cannot filter by work mode, "
+            f"so postings of every work mode were used, and the work-mode finding (when "
+            f"postings state a mode) shows how many state {word}."
+        )
+    details = [d.strip() for d in req.extra_details if d and d.strip()]
+    if details:
+        listed = "; ".join(f'"{d}"' for d in details)
+        notes.append(
+            f"Also noted from the request: {listed}. These were recorded but not used as a "
+            "search filter; the brief covers every relevant posting for the role and location."
+        )
+    return notes
+
+
 def resolve_request(state: ScoutState) -> dict:
     """Map the clarified request onto the jobs API. Pure code, no LLM."""
     req = state["request"]
@@ -606,5 +631,5 @@ def resolve_request(state: ScoutState) -> dict:
             report_currency=report,
             currency_source=source,
         ),
-        "assumptions": assumptions,
+        "assumptions": assumptions + unfiltered_request_notes(req),
     }

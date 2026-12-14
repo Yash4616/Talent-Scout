@@ -221,6 +221,34 @@ def test_batch_not_started_before_the_limit_is_skipped_and_counted():
     ]
 
 
+def test_model_fetch_turn_is_skipped_past_the_limit_and_the_round_ends():
+    """The model's turn after the planned searches is skipped once the limit has passed; the
+    round goes on with the postings the planned searches already found."""
+    from langchain_core.messages import AIMessage, ToolMessage
+
+    from talent_scout.graph.nodes.fetch import fetch_agent
+    from talent_scout.graph.routing import PLANNED_TURN_ID, route_after_agent
+    from talent_scout.schemas.plan import SearchPlan
+
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    ctx = ScoutContext(llm=llm, jobs=FakeJobs({}), run_time_limit_s=10)
+    ctx.timer.restore({"active": 12.0})
+    planned = AIMessage(
+        "planned",
+        id=f"{PLANNED_TURN_ID}-0",
+        tool_calls=[{"name": "search_jobs", "id": "plan0x0", "args": {"what": "data analyst"}}],
+    )
+    state = {
+        "plan": SearchPlan(title_variants=["data analyst"], country_code="in", where=None),
+        "messages": [planned, ToolMessage("search 'data analyst': ...", tool_call_id="plan0x0")],
+        "tool_calls_this_round": 1,
+    }
+    out = fetch_agent(state, SimpleNamespace(context=ctx))  # type: ignore[arg-type]
+    assert "with_tools" not in llm.calls
+    assert "decision on further searches was skipped" in out["warnings"][0]
+    assert route_after_agent({**state, **out}) == "process_postings"
+
+
 def test_failed_call_after_the_limit_is_not_retried_and_is_counted():
     calls = []
 

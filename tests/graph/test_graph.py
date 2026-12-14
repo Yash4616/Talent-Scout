@@ -67,6 +67,11 @@ def test_clear_request_runs_straight_through(graph):
     assert brief.recommendations.salary_band is not None
     assert brief.hiring_outlook.label in set(Outlook)
     assert "# Talent market brief" in v["brief_markdown"]
+    # no pause: the run notes say so rather than leave the questions section out
+    assert (
+        "\n\n**Questions asked:** none (the request was clear)\n\n**Assumptions**"
+        in (v["brief_markdown"])
+    )
     # every analysed posting id in the brief exists in the fetched data
     for ins in brief.insights:
         assert set(ins.supporting_posting_ids) <= set(v["postings"])
@@ -122,6 +127,9 @@ def test_ambiguous_request_pauses_and_resumes_on_same_thread(graph):
     assert [q.answer for q in v["qa_log"]] == ["Software", "Austin"]
     assert v["resolved"].role == "Software Engineer" and v["resolved"].where == "Austin"
     assert len(v["brief"].run_notes.questions_asked) == 2
+    md = v["brief_markdown"]
+    assert "**Questions asked**\n\n- Q: Which kind of engineer? A: Software" in md
+    assert "none (the request was clear)" not in md
 
 
 def test_vague_answers_get_one_follow_up_then_assumption(graph):
@@ -234,6 +242,35 @@ def test_large_sample_is_batched_in_parallel_and_survives_a_failed_batch(graph):
     assert v["stats"].extraction_coverage <= len(v["analysis_ids"])
 
 
+def test_more_than_200_relevant_postings_are_all_batched_and_merged(graph):
+    """One phrase fetches at most 200 postings, so two variants are needed to pass 200. With
+    sampling off every relevant posting is read, in many parallel batches, and every
+    extraction is merged back (fan-in through the `extractions` reducer)."""
+    handlers = default_handlers(BANGALORE, variants=["data analyst", "reporting analyst"])
+    llm = ScriptedLLM(handlers)
+    jobs = FakeJobs(
+        {
+            "data analyst": make_postings(150, prefix="d"),
+            "reporting analyst": make_postings(150, prefix="r", title="Reporting Analyst"),
+        }
+    )
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs, analysis_sample_size=0))
+    v = snap.values
+    relevant = v["relevant_ids"]
+    # the planned second variant asks for 100 (fetch.plan_searches): 150 + 100 postings
+    assert len(relevant) == 250
+    assert sorted(v["analysis_ids"]) == sorted(relevant)
+    batched = [pid for batch in v["batches"] for pid in batch]
+    assert sorted(batched) == sorted(relevant)  # every posting in exactly one batch
+    assert len(v["batches"]) >= 10
+    assert llm.calls.count("BatchExtraction") == len(v["batches"])
+    assert not v.get("batch_failures")
+    assert set(v["extractions"]) == set(relevant)
+    assert v["stats"].extraction_coverage == 250
+    assert v["brief"].run_notes.postings_analysed == 250
+    assert not any("random sample" in a for a in v["brief"].run_notes.assumptions)
+
+
 def test_large_market_reads_a_sample_in_depth_and_counts_every_posting(graph):
     llm = ScriptedLLM(default_handlers(BANGALORE))
     jobs = FakeJobs({"data analyst": make_postings(250)})
@@ -292,6 +329,46 @@ def test_model_that_never_calls_tools_still_fetches(graph):
     _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
     v = snap.values
     assert v["fetch_log"][0].source == "plan" and "brief" in v
+
+
+def test_model_decides_after_planned_searches_even_when_the_target_is_met(graph):
+    """The planned searches alone meet the target, yet the model still gets its turn. Here it
+    chooses a new phrase; that search is logged as the agent's and its postings are merged."""
+    from langchain_core.messages import AIMessage, ToolMessage
+
+    seen: list[list] = []
+
+    def search_new_phrase_once(messages):
+        seen.append(messages)
+        searched = [m.content for m in messages if isinstance(m, ToolMessage)]
+        if any("'bi analyst'" in c for c in searched):
+            return AIMessage("Searched the plan and 'bi analyst'; stopping.")
+        call = {"name": "search_jobs", "id": "call0", "args": {"what": "bi analyst"}}
+        return AIMessage(content="", tool_calls=[call])
+
+    llm = ScriptedLLM(default_handlers(BANGALORE), tool_script=search_new_phrase_once)
+    jobs = FakeJobs(
+        {
+            "data analyst": make_postings(150),
+            "bi analyst": make_postings(20, prefix="bi", title="BI Analyst"),
+        }
+    )
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
+    v = snap.values
+    planned, *rest = v["fetch_log"]
+    assert planned.source == "plan" and planned.returned >= v["plan"].target_postings
+    # the model got its turn although the plan had already met the target ...
+    first_turn = seen[0]
+    assert sum(isinstance(m, ToolMessage) for m in first_turn) == 1  # it saw the planned result
+    assert "Total unique so far: 150 (target 100)" in first_turn[-1].content
+    # ... and its own search is recorded and merged
+    agent = [a for a in rest if a.source == "agent"]
+    assert [a.what for a in agent] == ["bi analyst"] and agent[0].returned == 20
+    assert {f"bi{i}" for i in range(20)} <= set(v["postings"])
+    assert {f"bi{i}" for i in range(20)} <= set(v["relevant_ids"])
+    # one model turn: after its own search the target is still met, so the round ends there
+    assert llm.calls.count("with_tools") == 1
+    assert "brief" in v
 
 
 def test_model_down_after_planned_searches_keeps_their_results(graph):
@@ -493,3 +570,34 @@ def test_no_data_brief_says_why_no_skill_is_recommended(graph):
     assert "**Lead the job description with:** no skill recommended. No posting text" in md
     # the banner already says it; the template reason no longer repeats it word for word
     assert "Not enough data to judge; indicative only" not in md
+
+
+# ---- requirements audit, 2026-12-14 (second pass) -----------------------------------------------
+def test_requested_work_mode_and_extra_details_are_noted_not_silently_dropped(graph):
+    from talent_scout.schemas.common import WorkMode
+
+    remote = BANGALORE.model_copy(
+        update={"work_mode": WorkMode.REMOTE, "extra_details": ["fintech experience"]}
+    )
+    llm = ScriptedLLM(default_handlers(remote))
+    jobs = FakeJobs({"data analyst": make_postings(60)})
+    raw = "Data Analyst, Bangalore, remote, fintech experience"
+    _, snap = start(graph, raw, ctx(llm, jobs))
+    v = snap.values
+    assert v["resolved"].work_mode is WorkMode.REMOTE
+    notes = v["brief"].run_notes.assumptions
+    mode = next(a for a in notes if a.startswith("Remote work was requested"))
+    assert "cannot filter by work mode" in mode and "how many state remote" in mode
+    extra = next(a for a in notes if "fintech experience" in a)
+    assert "not used as a search filter" in extra
+    # the search itself is unchanged: no work-mode words were added to the query
+    assert [c["what"] for c in jobs.calls] == ["data analyst"]
+
+
+def test_no_work_mode_or_details_requested_adds_no_note(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    _, snap = start(
+        graph, "Data Analyst, Bangalore", ctx(llm, FakeJobs({"data analyst": make_postings(40)}))
+    )
+    notes = snap.values["brief"].run_notes.assumptions
+    assert not any("work was requested" in a or "Also noted" in a for a in notes)

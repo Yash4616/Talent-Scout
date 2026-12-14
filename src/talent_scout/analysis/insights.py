@@ -61,8 +61,11 @@ def build_insights(
 
     # 1. Demand volume
     per_week = f"{d.postings_per_week:.0f}" if d.postings_per_week is not None else "n/a"
+    # Relevant postings are found and counted; fewer may be read in depth (a sample in large
+    # markets), so this count is never called "analysed" (the brief prompt says so too).
     facts = {
         "relevant_postings": str(d.relevant_postings),
+        "relevant_postings_means": "relevant postings found and counted, not read in depth",
         "unique_employers": str(d.unique_employers),
         "window_days": str(d.window_days),
         "postings_per_week": per_week,
@@ -88,7 +91,7 @@ def build_insights(
             facts["estimate_window_days"] = str(est_days)
             over = f" over the {est_days} days that search covered"
         text = (
-            f"{d.relevant_postings} relevant {role} postings were analysed in {location} from "
+            f"{d.relevant_postings} relevant {role} postings were found in {location} from "
             f"{d.unique_employers} employers over the last {d.window_days} days. Adzuna reports "
             f"{d.adzuna_reported_total:,} matching postings for this search; scaled by the "
             f"relevance rate seen here, that is roughly {d.estimated_relevant_total:,} relevant "

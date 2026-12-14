@@ -222,7 +222,7 @@ def test_extraction_prompt_excludes_the_employers_own_designations():
     assert "its own programmes, frameworks, benefits or culture" in prose
     assert "Benner's model" in prose and "shared governance" in prose
     assert "only when the candidate is asked to know or use it" in prose
-    assert PROMPT_VERSION == "2026-12-14.15"
+    assert PROMPT_VERSION == "2026-12-14.16"
 
 
 def test_prompts_state_the_general_rules_the_evals_found_missing():
@@ -265,3 +265,19 @@ def test_heuristic_question_is_not_asked_again_once_answered():
     snap = graph.get_state(config)
     assert not snap.interrupts and "brief" in snap.values
     assert snap.values["clarify_rounds"] == 1
+
+
+def test_unfiltered_request_notes_cover_each_work_mode_and_skip_blank_details():
+    from talent_scout.graph.nodes.intake import unfiltered_request_notes
+    from talent_scout.schemas.common import WorkMode
+
+    base = HiringRequest(role="Accountant", city="Pune", country="in")
+    assert unfiltered_request_notes(base) == []
+    assert unfiltered_request_notes(base.model_copy(update={"work_mode": WorkMode.UNKNOWN})) == []
+    onsite = unfiltered_request_notes(base.model_copy(update={"work_mode": WorkMode.ONSITE}))
+    assert onsite[0].startswith("On-site work was requested") and "state on-site" in onsite[0]
+    hybrid = unfiltered_request_notes(base.model_copy(update={"work_mode": WorkMode.HYBRID}))
+    assert "how many state hybrid" in hybrid[0]
+    details = base.model_copy(update={"extra_details": ["  ", "visa sponsorship", "Tally"]})
+    [note] = unfiltered_request_notes(details)
+    assert note.startswith('Also noted from the request: "visa sponsorship"; "Tally".')

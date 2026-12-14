@@ -5,21 +5,28 @@ A human-in-the-loop agent built with **LangGraph + LangChain**. It turns a hirin
 are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
 Every number traces back to real Adzuna job postings.
 
-> **Status (2026-12-14):** the offline suite (248 tests) passes, and the agent has been run
+- **Live demo:** https://talent-scout-iahzkc8byqpfhrmxaxucyw.streamlit.app/
+- **Demo video:** (link to be added)
+
+> **Status (2026-12-14):** the offline suite (274 tests) passes, and the agent has been run
 > live end to end against Adzuna and Groq. A fresh (uncached) "Registered Nurse, Texas" run,
 > 355 relevant postings, took 3.5 minutes; the same market took about 6 minutes before
 > in-depth reading was capped at a sample of 120 (see Speed and caching). Phase 0 checks are recorded in
 > [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals were run
 > on 2026-12-14: 59 of 63 cases passed on prompt .14 and 62 of 63 on .15, plus 8 of 12
 > held-out cases (all titles; no held-out posting had every skill found), see
-> [docs/eval_results.md](docs/eval_results.md). Values marked *PROVISIONAL* in
+> [docs/eval_results.md](docs/eval_results.md). Prompt .16 changed only the fetch and brief
+> prompts and has not been re-evaluated live. Values marked *PROVISIONAL* in
 > `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
 
 **Deliverables in this repo:**
 - Write-up: [WRITEUP.md](WRITEUP.md) (architecture, human-in-the-loop, failure modes, what's next)
 - Sample runs: [samples/data_analyst_bangalore](samples/data_analyst_bangalore) (clear request,
   no pause) and [samples/engineer_texas](samples/engineer_texas) (ambiguous request, clarifying
-  pause). Each has `brief.json`, `brief.md`, `questions.md` and the evidence in `postings.jsonl`
+  pause). Each has `brief.json`, `brief.md`, `questions.md` and the evidence in `postings.jsonl`.
+  Both were generated on prompt .15, before the second requirements pass (the model's fetch
+  decision in every round, "relevant" vs "analysed" wording, "Questions asked: none"), and have
+  not been regenerated since
 - Demo script: [docs/DEMO.md](docs/DEMO.md); review log: [docs/AUDIT_2026-12-13.md](docs/AUDIT_2026-12-13.md)
 
 ## How it works
@@ -38,7 +45,7 @@ load_prefs → intake → assess_clarity ──clear─────────�
                   (still vague after 2 rounds → assume_defaults, recorded)         │
                                                                                    ▼
             ┌──────────── fetch_agent ⇄ run_tools (@tool search_jobs, parallel, ≤10 calls/round)
-            │   turn 1: the approved variants (code) · later turns: the model adds searches or stops
+            │   turn 1: the approved variants (code) · turn 2 always: the model searches more or stops
             │                                   ▼
             │              process_postings (dedupe → location check → title relevance)
             │                    │ enough relevant?  no, broadened < 2 → broaden_search ─┘
@@ -60,7 +67,7 @@ The full auto-generated graph is in [docs/graph.mmd](docs/graph.mmd)
 | Intake + HITL #1 | `intake`, `assess_clarity`, `clarify`, `incorporate_answers`, `assume_defaults` | The LLM parses the request. Code-enforced rules plus LLM judgement decide if it's ambiguous. `interrupt()` asks 1–3 questions with options. A vague answer gets one follow-up, then a recorded assumption |
 | Resolve | `resolve_request` | Pure code: Adzuna country, `where`, currency. Unsupported countries stop the run rather than produce an invented brief |
 | Plan + HITL #2 | `plan_search`, `review_plan` | The LLM drafts title variants; location comes from code. The user can approve, edit (validated by Pydantic) or cancel |
-| Fetch | `fetch_agent`, `run_tools`, `fetch_direct` | Each round opens by searching every approved title variant in parallel (title-only search, so results are precise). The model, bound to `search_jobs`, then sees the results and decides whether further searches are worth making. The round ends without another model turn once the target is reached or searches stop adding postings. Postings go into typed state; the model sees one-line summaries |
+| Fetch | `fetch_agent`, `run_tools`, `fetch_direct` | Each round opens by searching every approved title variant in parallel (title-only search, so results are precise). The model, bound to `search_jobs`, then always gets a turn: it sees one-line results and decides whether to search other phrases or further pages, or to stop. After its own searches the round ends without another model turn once the target is reached or searches stop adding postings. Postings go into typed state; the model sees one-line summaries |
 | Gate | `process_postings`, `broaden_search` | Only *relevant* postings count toward "enough". Internships are excluded in code unless one was asked for, including their names in the other languages of Adzuna's countries (Praktikum, Werkstudent, stagiaire, prácticas...). Titles containing the requested role are accepted in code unless they carry a warning word (trainee, manager, trainer, course...). Every other title is judged by the LLM in batches of 30, and titles the model skips are asked again once. A seniority or work mode the user never stated is cleared in code before the search is planned. Broadening runs at most twice and each level strictly widens the search (level 1 adds synonyms and searches descriptions as well as titles) |
 | Analysis | `prepare_analysis`, `analyse_batch` (via `Send`), `canonicalize_skills`, `compute_stats`, `build_insights` | Batches are sized by token budget and run in parallel. Each extracted fact must quote the posting verbatim. Statistics are deterministic |
 | Brief | `write_brief`, `validate_brief`, `template_brief`, `finalize` | Pydantic structured output, then a grounding validator. It retries with error feedback, then falls back to a template that is correct by construction |
@@ -74,7 +81,7 @@ The state schema is documented field by field in
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <this repo> && cd talent-scout
+git clone https://github.com/Yash4616/Talent-Scout.git && cd Talent-Scout
 uv sync
 cp .env.example .env    # fill in ADZUNA_APP_ID, ADZUNA_APP_KEY, GROQ_API_KEY
 uv run pytest -q        # offline tests, no keys needed
@@ -167,10 +174,10 @@ mostly waiting on rate limits. What keeps it fast:
 
 | Technique | Where | Effect |
 |---|---|---|
-| Plan-then-execute fetch | `fetch.plan_searches` | The approved variants are searched by code in one parallel batch, instead of one model turn per search |
+| Plan-then-execute fetch | `fetch.plan_searches` | The approved variants are searched by code in one parallel batch, instead of one model turn per search; the model then takes one decision turn over the results |
 | Title-only search | `AdzunaClient.search(title_only=True)` | Measured for Data Analyst, Delhi: 17 on-role postings instead of 47 mixed ones, so far fewer titles need an LLM relevance check |
 | Redundant variants pruned | `plan.prune_redundant_variants` | "data reporting analyst" is dropped when "data analyst" is searched: a title search already finds it |
-| Early end of a fetch round | `routing.route_after_tools` | No extra model turn once the target is reached or searches stop adding postings |
+| Early end of a fetch round | `routing.route_after_tools` | The model always decides once after the planned searches (a short turn over one-line results); after its own searches, no extra model turn once the target is reached or searches stop adding postings |
 | Small parallel analysis batches with spill-over | `analysis.make_batches`, `LLMRouter` | Batches fit inside one model's per-minute token budget; when a model's budget is full, the batch goes to the next provider after 3 s instead of queueing |
 | Low reasoning effort for bulk calls | `EXTRACTION_REASONING_EFFORT=low` | gpt-oss spends fewer hidden reasoning tokens on extraction and relevance |
 | Shared limits | `session.build_app` | One router and one jobs client per process, so token budgets, circuit breakers and caches cover every run and every UI user |
@@ -240,6 +247,9 @@ tests/           unit/ (analysis, client, router) · graph/ (end-to-end with scr
 - **Pay-period inference.** When a posting doesn't state the period, it is inferred from
   magnitude. A low part-time annual salary can be mistaken for monthly pay.
 - **FX.** Currency conversion uses a single ECB reference rate on the run date.
+- **No work-mode or free-text filters.** Adzuna cannot filter by work mode, so a requested
+  work mode (and any other stated detail, such as "fintech experience") is recorded in the run
+  notes and not applied; the work-mode finding shows how many postings state each mode.
 - **Other languages.** Work-mode and internship words cover the main languages of Adzuna's
   countries, and the plan prompt asks for the titles employers in that country use. Place names
   are passed to Adzuna as the model writes them ("Munich", region "Bavaria"); that spelling has

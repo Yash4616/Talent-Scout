@@ -80,9 +80,10 @@ class Recommendations(BaseModel):
 
 class HiringOutlook(BaseModel):
     label: Outlook = Field(
-        description="Demand pressure from the hiring client's side: Favourable = little "
-        "employer competition; Competitive = many employers hiring; Hard to fill = heavy, "
-        "broad, fresh demand"
+        description="Demand pressure from the hiring client's side, a demand-side proxy "
+        "(postings carry no candidate-supply data): Favourable = little employer competition, "
+        "so easier to hire; Competitive = many employers hiring the same people; Hard to fill "
+        "= heavy, broad, fresh demand, so the hardest to hire"
     )
     reason: str
     signals: list[str]

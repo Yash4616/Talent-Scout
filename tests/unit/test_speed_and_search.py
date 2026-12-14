@@ -7,9 +7,10 @@ from __future__ import annotations
 import respx
 from langchain_core.messages import AIMessage, HumanMessage
 
+from talent_scout.config import Thresholds as T
 from talent_scout.graph.nodes.plan import prune_redundant_variants
 from talent_scout.graph.nodes.process import needs_review
-from talent_scout.graph.routing import route_after_tools
+from talent_scout.graph.routing import PLANNED_TURN_ID, route_after_tools
 from talent_scout.infra.cache import SqliteKV
 from talent_scout.infra.ratelimit import SlidingWindowLimiter
 from talent_scout.infra.timing import RunTimer
@@ -71,7 +72,9 @@ def test_matching_titles_with_review_words_go_to_the_llm():
 
 
 # ---- fetch round early stop -------------------------------------------------------------------
-def _state(postings: int, last_new: int, searched: list[str], target=150) -> dict:
+def _state(
+    postings: int, last_new: int, searched: list[str], target=150, model_turn: bool = True
+) -> dict:
     p = plan(target_postings=target)
     log = [
         FetchAttempt(
@@ -92,16 +95,31 @@ def _state(postings: int, last_new: int, searched: list[str], target=150) -> dic
         "fetch_log": log,
         "tool_calls_this_round": len(searched),
         "broaden_count": 0,
+        # the round's code-written planned turn, then (by default) a turn the model took itself
+        "messages": [AIMessage("planned", id=f"{PLANNED_TURN_ID}-0")]
+        + ([AIMessage("searching more", id="model-turn")] if model_turn else []),
     }
 
 
-def test_round_ends_without_a_model_turn_when_nothing_more_to_gain():
+def test_round_ends_without_another_model_turn_when_nothing_more_to_gain():
+    """After the model has taken its own turn, the round ends once more searching can't help."""
     both = ["data analyst", "reporting analyst"]
     assert route_after_tools(_state(160, 40, both)) == "process_postings"  # target reached
     assert route_after_tools(_state(30, 0, both)) == "process_postings"  # plan covered, no gain
     # a variant is still unsearched: give the model its turn even if the last call found nothing
     assert route_after_tools(_state(30, 0, ["data analyst"])) == "fetch_agent"
     assert route_after_tools(_state(30, 12, both)) == "fetch_agent"
+
+
+def test_model_always_decides_after_the_planned_searches():
+    """The planned searches never end a round by themselves: the model gets its turn even when
+    they met the target or added nothing, unless the round's tool-call cap is used up."""
+    both = ["data analyst", "reporting analyst"]
+    assert route_after_tools(_state(160, 40, both, model_turn=False)) == "fetch_agent"
+    assert route_after_tools(_state(30, 0, both, model_turn=False)) == "fetch_agent"
+    capped = _state(160, 40, both, model_turn=False)
+    capped["tool_calls_this_round"] = T.MAX_TOOL_CALLS_PER_ROUND
+    assert route_after_tools(capped) == "process_postings"
 
 
 # ---- LLM cache and circuit breaker -------------------------------------------------------------

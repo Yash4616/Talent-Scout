@@ -40,12 +40,14 @@ FETCH_SYSTEM = """You gather job postings with the search_jobs tool for a talent
 The approved plan fixes the location and date window; you choose which title phrases to search
 and how many results to fetch for each.
 
-Every title variant in the plan has already been searched for you; the results follow.
-Decide what else is worth doing:
+Every title variant in the plan has already been searched for you; the one-line results
+follow, with the unique total so far and the target. Decide what else is worth doing:
 1. If the unique total is below the target AND you know another common title for the SAME job
    that the variants would not match, search it (several such calls may go in one turn).
-2. If a search returned an ERROR, retry it once.
-3. Otherwise stop. Never repeat a search already made; never search a different occupation.
+2. If the unique total is below the target and a search fetched fewer postings than Adzuna
+   reports for it, you may search that phrase again with max_results 200 to read more pages.
+3. If a search returned an ERROR, retry it once.
+4. Otherwise stop. Never repeat an identical search; never search a different occupation.
 When finished, reply with one short sentence summarising what you searched. Do not call tools.
 """
 

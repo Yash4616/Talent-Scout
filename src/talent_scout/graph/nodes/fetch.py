@@ -1,12 +1,15 @@
 """The tool-calling fetch loop.
 
 fetch_agent  -> first turn of a round: every approved title variant is searched (code, no
-                model call). Later turns: the model (with `search_jobs` bound) sees the results
-                and decides whether further searches are worth making, or stops.
+                model call). Then the model (with `search_jobs` bound) always gets a turn: it
+                sees the one-line results and decides whether further searches (other phrases,
+                further pages) are worth making, or stops.
 run_tools    -> executes the requested calls in parallel. Full postings go into typed state;
                 the model gets a one-line summary plus running progress toward the target.
-                The round ends without another model turn once the target is reached or a
-                turn's searches added nothing new (routing.route_after_tools).
+                After the model's own searches, the round ends without another model turn once
+                the target is reached or a turn's searches added nothing new
+                (routing.route_after_tools). The per-round tool-call cap and the run's time
+                limit apply throughout.
 fetch_direct -> deterministic fallback if the model is unreachable or makes no tool call,
                 so a lazy or failed model can't silently produce an empty brief.
 
@@ -25,6 +28,7 @@ from langgraph.runtime import Runtime
 
 from talent_scout.config import Thresholds as T
 from talent_scout.graph.context import ScoutContext
+from talent_scout.graph.routing import PLANNED_TURN_ID
 from talent_scout.graph.state import ScoutState
 from talent_scout.llm.router import LLMUnavailableError
 from talent_scout.prompts.search import fetch_messages
@@ -58,8 +62,8 @@ def plan_searches(plan: SearchPlan) -> AIMessage:
 
     The plan was already drafted by the model and approved by the user, so asking the model to
     restate it costs a model turn per variant (Groq's gpt-oss models made one call per turn in
-    live runs, even when told to batch them). The model takes over from the second turn, with
-    the results in front of it: it decides whether more searches are worth making, or stops.
+    live runs, even when told to batch them). The model always takes the second turn, with the
+    results in front of it: it decides whether more searches are worth making, or stops.
     """
     calls = [
         {
@@ -70,7 +74,11 @@ def plan_searches(plan: SearchPlan) -> AIMessage:
         }
         for i, v in enumerate(plan.title_variants)
     ]
-    return AIMessage(content="Searching every title in the approved plan.", tool_calls=calls)
+    return AIMessage(
+        content="Searching every title in the approved plan.",
+        tool_calls=calls,
+        id=f"{PLANNED_TURN_ID}-{plan.broaden_level}",  # marks the turn as code's, not the model's
+    )
 
 
 def fetch_agent(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
@@ -83,6 +91,14 @@ def fetch_agent(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         return {
             "messages": [*opening, plan_searches(plan)],
             "postings_at_round_start": len(state.get("postings") or {}),
+        }
+    if runtime.context.over_time_limit():
+        # no AI message: routing ends the round with the postings already found
+        return {
+            "warnings": [
+                "The run's time limit was reached during the search; the model's decision on "
+                "further searches was skipped and the postings already found were used."
+            ]
         }
     new_msgs: list = []
     tool = make_search_jobs_tool(runtime.context.jobs, plan)

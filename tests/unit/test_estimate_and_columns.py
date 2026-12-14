@@ -422,3 +422,32 @@ def test_every_insight_type_counts_its_own_supporting_postings():
 
     wm = got["work_mode"]
     assert wm.supporting_total == 5 and wm.supporting_posting_ids == flexible
+
+
+# ---- requirements audit 2026-12-14 (second pass): relevant is not analysed ---------------------
+@pytest.mark.parametrize("with_estimate", [True, False])
+def test_demand_volume_counts_relevant_postings_and_never_calls_them_analysed(with_estimate):
+    """238 relevant postings were found but only a sample was read in depth: the demand
+    insight must say "relevant postings ... found", never "analysed"."""
+    log = [attempt("software engineer", returned=200, total=453)] if with_estimate else []
+    relevant = make_postings(120)
+    d = demand_stats(
+        relevant, 120, raw_count=150, reported_total=None, window_days=30, now=NOW, fetch_log=log
+    )
+    assert (d.estimated_relevant_total is not None) is with_estimate
+    vol = insights_of(market(d))["demand_volume"]
+    assert "120 relevant" in vol.default_text and " postings" in vol.default_text
+    assert "analysed" not in vol.default_text and "read" not in vol.default_text.split()
+    assert vol.facts["relevant_postings"] == "120"
+    assert vol.facts["relevant_postings_means"].startswith("relevant postings found")
+    assert grounded(vol)
+
+
+def test_brief_prompt_keeps_relevant_and_read_in_depth_apart():
+    from talent_scout.prompts import PROMPT_VERSION
+    from talent_scout.prompts.analysis import BRIEF_SYSTEM
+
+    prose = " ".join(BRIEF_SYSTEM.split())
+    assert 'never describe it as "analysed" or "read"' in prose
+    assert "read in depth is a different number" in prose
+    assert PROMPT_VERSION == "2026-12-14.16"

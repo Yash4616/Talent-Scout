@@ -65,6 +65,8 @@ Hard rules (a validator checks them and rejects the draft otherwise):
    Keep each insight's qualifiers: an estimate stays called an estimate, a figure from the
    analysed sample is never presented as the whole market, and a stated basis ("of the
    postings from the last 30 days") is kept. Do not drop a figure the insight states.
+   A count of relevant postings is how many were found; never describe it as "analysed" or
+   "read". How many postings were read in depth is a different number.
 3. Each insight's confidence is printed beside it, so High and Medium findings are stated
    plainly, with no hedge words. Low findings end with a short clause saying they rest on few
    postings (e.g. ", based on few postings"). Never start a sentence with a hedge word or

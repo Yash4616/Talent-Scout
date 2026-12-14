@@ -56,6 +56,9 @@ _TEMPLATE = """\
 {% for q in b.run_notes.questions_asked -%}
 - Q: {{ q.question }}{% if q.question[-1:] not in "?.!" %}.{% endif %} A: {{ q.answer or "(no answer)" }}{% if q.assumed %} *(assumed)*{% endif %}
 {% endfor %}
+{% else -%}
+**Questions asked:** none (the request was clear)
+
 {% endif -%}
 **Assumptions**
 

@@ -25,6 +25,15 @@ PROJECT_ENV = Path(__file__).resolve().parents[2] / ".env"
 # Override with RUN_TIME_LIMIT_S in .env; 0 disables it.
 RUN_TIME_LIMIT_S = 300.0
 
+# How many relevant postings are read in depth (skills, work mode, pay stated only in the text).
+# Reading is the slow step: on the free tiers each posting costs ~1 s of rate-limited LLM time.
+# Above this size a reproducible random sample is read; 120 keeps the 95% Wilson interval of any
+# share within +/-9 points (1.96 * sqrt(0.25 / 120)), inside the High-confidence half-width
+# (Thresholds.PROP_HIGH_MAX_HALFWIDTH), and confidence tags use the sample's own size. Counts,
+# employers, freshness and structured pay still use every relevant posting.
+# Override with ANALYSIS_SAMPLE_SIZE in .env; 0 reads every relevant posting.
+ANALYSIS_SAMPLE_SIZE = 120
+
 
 class Settings(BaseSettings):
     # env_ignore_empty: a blank `PRIMARY_MODEL=` line copied from .env.example keeps the default
@@ -76,6 +85,8 @@ class Settings(BaseSettings):
     llm_cache_ttl_s: int = 24 * 3600
     # Active seconds a run may take before it stops starting LLM work (see RUN_TIME_LIMIT_S)
     run_time_limit_s: float = RUN_TIME_LIMIT_S
+    # Relevant postings read in depth before sampling starts (see ANALYSIS_SAMPLE_SIZE)
+    analysis_sample_size: int = ANALYSIS_SAMPLE_SIZE
 
     # Where the graph keeps checkpoints and long-term memory
     checkpoint_db: str = "data/checkpoints.sqlite"
@@ -94,7 +105,6 @@ class Thresholds:
     BATCH_TOKEN_BUDGET = 1_600  # estimated input tokens per analysis batch
     DESCRIPTION_CHAR_LIMIT = 1_500
     TITLE_BATCH_SIZE = 30
-    MAX_ANALYSED_POSTINGS = 400  # hard ceiling; anything above is recorded, not silently dropped
     MAX_PAGES_PER_TOOL_CALL = 4  # 50 results per page
 
     # --- confidence: proportions (Wilson 95% CI half-width) ---

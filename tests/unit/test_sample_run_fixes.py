@@ -226,6 +226,21 @@ def test_repeated_confidence_label_is_removed_from_insight_text():
     assert (
         strip_confidence_label("Low pay is common: see below.") == "Low pay is common: see below."
     )
+    # trailing tags after a dash or comma (seen in the .14 Bangalore sample)
+    assert (
+        strip_confidence_label("6% of postings (8 of 133) disclose pay – High confidence.")
+        == "6% of postings (8 of 133) disclose pay."
+    )
+    assert (
+        strip_confidence_label("SQL in 5% (6 of 132), medium confidence") == "SQL in 5% (6 of 132)"
+    )
+    # a bare label in brackets (seen in the sampled .14 Bangalore sample)
+    assert strip_confidence_label("6% of postings (8 of 133) disclose pay (High).") == (
+        "6% of postings (8 of 133) disclose pay."
+    )
+    # the words mid-sentence are text, not a tag
+    mid = "Shares are low - high confidence needs more postings than 20 here."
+    assert strip_confidence_label(mid) == mid
 
 
 def _lazy_relevance(answer_count):

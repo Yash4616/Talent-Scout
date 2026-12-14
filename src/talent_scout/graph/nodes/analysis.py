@@ -77,17 +77,31 @@ def make_batches(postings: list[Posting]) -> list[list[Posting]]:
     return batches
 
 
+def sample_postings(postings: list[Posting], size: int) -> list[Posting]:
+    """A random sample of `size` postings that is the same on every run over the same postings:
+    ordered by a hash of the posting id, which is unrelated to recency, employer or title. The
+    same postings are picked again on a re-run, so their cached readings are reused."""
+    ranked = sorted(postings, key=lambda p: hashlib.sha256(p.id.encode()).hexdigest())
+    chosen = {p.id for p in ranked[:size]}
+    return [p for p in postings if p.id in chosen]  # keep the caller's (newest-first) order
+
+
 def prepare_analysis(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     postings = state.get("postings") or {}
     relevant = [postings[i] for i in state.get("relevant_ids", []) if i in postings]
     relevant.sort(key=lambda p: p.created.timestamp() if p.created else 0, reverse=True)
-    warnings = []
-    if len(relevant) > T.MAX_ANALYSED_POSTINGS:
-        warnings.append(
-            f"{len(relevant)} relevant postings found; the {T.MAX_ANALYSED_POSTINGS} "
-            "most recent were analysed for skills and pay."
+    warnings: list[str] = []
+    assumptions: list[str] = []
+    size = runtime.context.analysis_sample_size
+    if size and len(relevant) > size:
+        total = len(relevant)
+        relevant = sample_postings(relevant, size)
+        assumptions.append(
+            f"A random sample of {size} of the {total} relevant postings was read in depth for "
+            f"skills, work mode and pay stated only in the text; skill and work-mode shares are "
+            f"of those {size}. Counts, employers, freshness and pay from the jobs API's salary "
+            f"fields use all {total}."
         )
-        relevant = relevant[: T.MAX_ANALYSED_POSTINGS]
     cached: dict[str, PostingExtraction] = {}
     todo: list[Posting] = []
     for p in relevant:
@@ -102,6 +116,7 @@ def prepare_analysis(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         "extractions": cached,
         "batches": [[p.id for p in b] for b in batches],
         "warnings": warnings,
+        "assumptions": assumptions,
     }
 
 

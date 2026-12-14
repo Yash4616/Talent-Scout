@@ -5,11 +5,12 @@ A human-in-the-loop agent built with **LangGraph + LangChain**. It turns a hirin
 are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
 Every number traces back to real Adzuna job postings.
 
-> **Status (2026-12-14):** the offline suite (237 tests) passes, and the agent has been run
-> live end to end against Adzuna and Groq. A "Data Analyst, Delhi" run took 180 s, down from
-> about 6 minutes before the speed work below. Phase 0 checks are recorded in
+> **Status (2026-12-14):** the offline suite (248 tests) passes, and the agent has been run
+> live end to end against Adzuna and Groq. A fresh (uncached) "Registered Nurse, Texas" run,
+> 355 relevant postings, took 3.5 minutes; the same market took about 6 minutes before
+> in-depth reading was capped at a sample of 120 (see Speed and caching). Phase 0 checks are recorded in
 > [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals were run
-> once on 2026-12-14 (prompt version .12): 59 of 63 cases passed, see
+> on 2026-12-14 (prompt versions .12 and .14): 59 of 63 cases passed both times, see
 > [docs/eval_results.md](docs/eval_results.md). Values marked *PROVISIONAL* in
 > `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
 
@@ -174,6 +175,7 @@ mostly waiting on rate limits. What keeps it fast:
 | Shared limits | `session.build_app` | One router and one jobs client per process, so token budgets, circuit breakers and caches cover every run and every UI user |
 | Caches (SQLite, `data/cache`) | Adzuna pages (6 h); per-posting extractions, keyed by the posting text and a hash of the extraction prompt; structured LLM answers (24 h, keyed by schema, model chain and the full messages). Changing one prompt invalidates only that prompt's answers | Re-running a request, e.g. in a demo, reuses earlier work. Evals run uncached |
 | Time by stage | `infra/timing.py` | Measured from LangGraph task events and shown in the run notes and the UI. Saved per run, so it covers the whole run across pauses and restarts; time waiting for the user is excluded |
+| In-depth reading of a sample | `analysis.sample_postings`, `ANALYSIS_SAMPLE_SIZE` (120) | Reading postings is the slow step (about 1.2 s each on the free tiers). Above 120 relevant postings, a random sample of 120 is read for skills, work mode and pay stated only in the text; at 120 the 95% interval of any share is within ±9 points. The sample is drawn by a hash of the posting id, so a re-run picks the same postings and reuses their cached readings. Counts, employers, freshness and the jobs API's salary fields still use every relevant posting. Registered Nurse, Texas (355 relevant): about 6 minutes before, 3.5 minutes after, 142 s of it reading |
 | Run time limit | `RUN_TIME_LIMIT_S` (300 s of active time) | Past the limit, batches not yet started are skipped and counted in the run notes, token-budget waits stop, and the brief uses the verified template. Time waiting for the user does not count; 0 turns the limit off |
 
 ## Thresholds
@@ -198,6 +200,8 @@ All thresholds live in `config.py` (`Thresholds`).
   the structured-output method are set in `.env`.
 - **Run time limit:** `RUN_TIME_LIMIT_S` in `.env` (default 300 seconds of active time; 0 turns
   it off).
+- **In-depth sample size:** `ANALYSIS_SAMPLE_SIZE` in `.env` (default 120; 0 reads every relevant
+  posting, which is slower on the free tiers).
 - **Phase 0 model check:** `scripts/probe_models.py` tests which models actually support tool
   calling and structured output on each provider. Run it before choosing.
 - **Adzuna response check:** `scripts/probe_adzuna.py` saves real Adzuna responses as fixtures
@@ -227,6 +231,11 @@ tests/           unit/ (analysis, client, router) · graph/ (end-to-end with scr
 - **Truncated descriptions.** Adzuna returns at most 500 characters of each description
   (checked in Phase 0), so skills mentioned only further down the full ad are missed. Skill
   shares are lower bounds.
+- **Sampled reading in large markets.** Above 120 relevant postings, skills and work mode come
+  from a random sample of 120, so small shares carry wider intervals (the confidence tags use the
+  sample's size). Pay written only in the text of a posting outside the sample is not read: in
+  the Engineer, Texas sample that cost 4 of 55 pay figures (disclosure 21% instead of 23%; median
+  unchanged at USD 169,000).
 - **Pay-period inference.** When a posting doesn't state the period, it is inferred from
   magnitude. A low part-time annual salary can be mistaken for monthly pay.
 - **FX.** Currency conversion uses a single ECB reference rate on the run date.

@@ -1,7 +1,7 @@
 {
   "role": "Software Engineer",
   "location": "Austin, Texas, United States",
-  "summary": "Austin’s Software Engineer market shows strong demand, with 242 relevant postings analysed over the past 30 days and 43% posted in the last week. Pay is relatively high, with disclosed salaries medianing at USD 169,000 per year, though only 23% of postings reveal compensation. Employers most frequently seek Java, Linux and TypeScript expertise.",
+  "summary": "Austin sees strong demand for Software Engineers, with 242 relevant postings analyzed over the past 30 days and an estimated 378 relevant postings market‑wide (about 88 per week). Pay is disclosed in only 21% of listings, showing a median salary of USD 169,000 per year, while the most frequently requested skills are Linux, Java and React. Recent activity is high, as 43% of postings were added in the last week.",
   "insights": [
     {
       "id": "demand_volume",
@@ -27,7 +27,7 @@
     {
       "id": "demand_recency",
       "dimension": "demand",
-      "text": "Of the 242 postings from the last 30 days, 43% (103) were posted in the last 7 days; the median one is 9 days old.",
+      "text": "Of the 242 postings from the last 30 days, 43% (103) were posted in the last 7 days and the median age is 9 days.",
       "confidence": "High",
       "confidence_reason": "103 of 242 postings; 95% CI 36%-49%; basis: postings from the last 30 days",
       "n_postings": 242,
@@ -48,7 +48,7 @@
     {
       "id": "top_employers",
       "dimension": "demand",
-      "text": "Top hiring employers are Oracle (47), Elastic (12), and Amazon (9), with the top 5 accounting for 33% of postings that name an employer.",
+      "text": "Top hiring employers are Oracle (47), Elastic (12) and Amazon (9), with the top 5 accounting for 33% of postings that name an employer.",
       "confidence": "High",
       "confidence_reason": "80 of 242 postings; 95% CI 27%-39%",
       "n_postings": 242,
@@ -69,10 +69,10 @@
     {
       "id": "salary_range",
       "dimension": "compensation",
-      "text": "Disclosed pay has a median of USD 169,000 per year, with the middle 50% between USD 135,000 and USD 175,000 (52 postings).",
+      "text": "Disclosed pay has a median of USD 169,000 per year, with the middle 50% between USD 142,000 and USD 174,000 (47 postings).",
       "confidence": "High",
-      "confidence_reason": "52 disclosed salaries; median 95% CI within ±5%",
-      "n_postings": 52,
+      "confidence_reason": "47 disclosed salaries; median 95% CI within ±5%",
+      "n_postings": 47,
       "supporting_posting_ids": [
         "5966494258",
         "5966693793",
@@ -85,14 +85,14 @@
         "5971705855",
         "5971788515"
       ],
-      "supporting_total": 52
+      "supporting_total": 47
     },
     {
       "id": "pay_disclosure",
       "dimension": "compensation",
-      "text": "23% of postings (55 of 242) disclose pay; 188 job-board salary estimates were excluded.",
+      "text": "21% of postings (51 of 242) disclose pay, while 191 job-board salary estimates were excluded.",
       "confidence": "High",
-      "confidence_reason": "55 of 242 postings; 95% CI 18%-28%",
+      "confidence_reason": "51 of 242 postings; 95% CI 16%-27%",
       "n_postings": 242,
       "supporting_posting_ids": [
         "5966494258",
@@ -106,113 +106,87 @@
         "5971705855",
         "5971788515"
       ],
-      "supporting_total": 55
+      "supporting_total": 51
     },
     {
       "id": "skill_1",
       "dimension": "skills",
-      "text": "Java is requested in 3% of postings (7 of 239).",
+      "text": "Linux is requested in 4% of postings (5 of 120).",
       "confidence": "Medium",
-      "confidence_reason": "7 of 239 postings; 95% CI 1%-6%",
-      "n_postings": 239,
-      "supporting_posting_ids": [
-        "5970074488",
-        "5988264055",
-        "5989972318",
-        "5991300544",
-        "5991317895",
-        "5996234281",
-        "5998545109"
-      ],
-      "supporting_total": 7
-    },
-    {
-      "id": "skill_2",
-      "dimension": "skills",
-      "text": "Linux is requested in 3% of postings (7 of 239).",
-      "confidence": "Medium",
-      "confidence_reason": "7 of 239 postings; 95% CI 1%-6%",
-      "n_postings": 239,
+      "confidence_reason": "5 of 120 postings; 95% CI 2%-9%",
+      "n_postings": 120,
       "supporting_posting_ids": [
         "5969231065",
         "5970617214",
         "5981466620",
         "5989978241",
-        "5993735106",
-        "5994422570",
         "6002974055"
-      ],
-      "supporting_total": 7
-    },
-    {
-      "id": "skill_3",
-      "dimension": "skills",
-      "text": "TypeScript is requested in 3% of postings (7 of 239).",
-      "confidence": "Medium",
-      "confidence_reason": "7 of 239 postings; 95% CI 1%-6%",
-      "n_postings": 239,
-      "supporting_posting_ids": [
-        "5974341702",
-        "5975947797",
-        "5989799932",
-        "5990439424",
-        "5992379691",
-        "5994795620",
-        "5996890207"
-      ],
-      "supporting_total": 7
-    },
-    {
-      "id": "skill_4",
-      "dimension": "skills",
-      "text": "Python is requested in 2% of postings (5 of 239).",
-      "confidence": "Medium",
-      "confidence_reason": "5 of 239 postings; 95% CI 1%-5%",
-      "n_postings": 239,
-      "supporting_posting_ids": [
-        "5970617214",
-        "5989975507",
-        "5989978241",
-        "5992379691",
-        "5993735106"
       ],
       "supporting_total": 5
     },
     {
-      "id": "skill_5",
+      "id": "skill_2",
       "dimension": "skills",
-      "text": "APIs is requested in 2% of postings (4 of 239), based on few postings.",
+      "text": "Java is requested in 3% of postings (4 of 120), based on few postings.",
       "confidence": "Low",
-      "confidence_reason": "4 of 239 postings; 95% CI 1%-4% (few mentions)",
-      "n_postings": 239,
+      "confidence_reason": "4 of 120 postings; 95% CI 1%-8% (few mentions)",
+      "n_postings": 120,
       "supporting_posting_ids": [
-        "5974703648",
+        "5988264055",
         "5989972318",
-        "5990680432",
-        "5991332060"
+        "5996234281",
+        "5998545109"
       ],
       "supporting_total": 4
     },
     {
+      "id": "skill_3",
+      "dimension": "skills",
+      "text": "React is requested in 2% of postings (3 of 120), based on few postings.",
+      "confidence": "Low",
+      "confidence_reason": "3 of 120 postings; 95% CI 1%-7% (few mentions)",
+      "n_postings": 120,
+      "supporting_posting_ids": [
+        "5974777505",
+        "5988264055",
+        "5989972318"
+      ],
+      "supporting_total": 3
+    },
+    {
+      "id": "skill_4",
+      "dimension": "skills",
+      "text": "TypeScript is requested in 2% of postings (3 of 120), based on few postings.",
+      "confidence": "Low",
+      "confidence_reason": "3 of 120 postings; 95% CI 1%-7% (few mentions)",
+      "n_postings": 120,
+      "supporting_posting_ids": [
+        "5974341702",
+        "5989799932",
+        "5994795620"
+      ],
+      "supporting_total": 3
+    },
+    {
       "id": "work_mode",
       "dimension": "work_mode",
-      "text": "8% of postings explicitly offer remote or hybrid work (12 remote, 8 hybrid, 13 on-site; 206 of 239 do not state a work mode).",
+      "text": "8% of postings explicitly offer remote or hybrid work (6 remote, 4 hybrid, 5 on‑site; 105 of 120 do not state a work mode).",
       "confidence": "Medium",
-      "confidence_reason": "20 of 239 postings; 95% CI 5%-13%; work mode stated in 33 of 239 postings, so the share is a lower bound",
-      "n_postings": 239,
+      "confidence_reason": "10 of 120 postings; 95% CI 5%-15%; work mode stated in 15 of 120 postings, so the share is a lower bound",
+      "n_postings": 120,
       "supporting_posting_ids": [
         "5967573444",
-        "5969040409",
         "5971855095",
-        "5973842064",
         "5978172437",
-        "5978625869",
-        "5978996928",
         "5985324344",
         "5989598975",
-        "5989806280"
+        "5989806280",
+        "5992379177",
+        "5995404997",
+        "5998545109",
+        "5999925945"
       ],
-      "supporting_total": 20
+      "supporting_total": 10
     }
   ],
   "recommendations": {
@@ -221,40 +195,35 @@
     "salary_band": {
       "currency": "USD",
       "period": "year",
-      "low": 135000.0,
+      "low": 142000.0,
       "median": 169000.0,
-      "high": 175000.0,
-      "based_on_postings": 52,
+      "high": 174000.0,
+      "based_on_postings": 47,
       "confidence": "High"
     },
-    "salary_note": "P25-P75 of 52 employer-disclosed salaries, annualised, in USD. 188 job-board estimates excluded.",
+    "salary_note": "P25-P75 of 47 employer-disclosed salaries, annualised, in USD. 191 job-board estimates excluded.",
     "lead_skills": [
       {
-        "skill": "Java",
-        "share": 0.029288702928870293,
-        "postings": 7
-      },
-      {
         "skill": "Linux",
-        "share": 0.029288702928870293,
-        "postings": 7
-      },
-      {
-        "skill": "TypeScript",
-        "share": 0.029288702928870293,
-        "postings": 7
-      },
-      {
-        "skill": "Python",
-        "share": 0.02092050209205021,
+        "share": 0.041666666666666664,
         "postings": 5
+      },
+      {
+        "skill": "Java",
+        "share": 0.03333333333333333,
+        "postings": 4
+      },
+      {
+        "skill": "React",
+        "share": 0.025,
+        "postings": 3
       }
     ],
-    "lead_skills_note": "Shares of the 239 analysed postings. They are lower bounds: the jobs API returns only the first 500 characters of each posting, so skills named further down are missed."
+    "lead_skills_note": "Shares of the 120 analysed postings. They are lower bounds: the jobs API returns only the first 500 characters of each posting, so skills named further down are missed."
   },
   "hiring_outlook": {
     "label": "Hard to fill",
-    "reason": "The label reflects heavy, broad demand, evidenced by high posting volume (~88 per week), many competing employers (116 total, top 5 hold 33% of postings), and a large share of recent postings (43% in the last 7 days).",
+    "reason": "The Hard to fill outlook reflects the high posting volume (~88 relevant postings/week, estimated market‑wide), many employers competing (116 employers in the sample, top 5 hold 33%), and that 43% of postings from the last 30 days were posted in the last 7 days.",
     "signals": [
       "high posting volume (~88 relevant postings/week, estimated market-wide): +2",
       "many employers competing (116 employers in the sample, top 5 hold 33%): +1",
@@ -285,6 +254,7 @@
     ],
     "plan_review": "skipped (plan review turned off)",
     "assumptions": [
+      "A random sample of 120 of the 242 relevant postings was read in depth for skills, work mode and pay stated only in the text; skill and work-mode shares are of those 120. Counts, employers, freshness and pay from the jobs API's salary fields use all 242.",
       "Excluded postings: duplicate (13), internship (not requested) (4), title judged a different role (26).",
       "Skills and work mode are read from the first 500 characters of each posting (the most the jobs API returns), so skill shares are lower bounds.",
       "Pay is annualised (hour x2080, day x260, week x52, month x12) and job-board salary estimates are excluded; only employer-disclosed pay is used.",
@@ -292,7 +262,7 @@
     ],
     "postings_fetched": 285,
     "postings_relevant": 242,
-    "postings_analysed": 239,
+    "postings_analysed": 120,
     "broaden_rounds": 0,
     "enough_postings": true,
     "fetch_attempts": [
@@ -339,34 +309,25 @@
         "error": null
       }
     ],
-    "warnings": [
-      "batch 6: 1 posting missing from the model's output",
-      "batch 9: 1 posting missing from the model's output",
-      "batch 15: 1 posting missing from the model's output",
-      "7 extracted facts were discarded because their quoted evidence did not appear in the posting text."
-    ],
+    "warnings": [],
     "models_used": [
-      "groq/openai/gpt-oss-120b",
       "groq/openai/gpt-oss-120b (cached)",
-      "groq/openai/gpt-oss-20b",
       "groq/openai/gpt-oss-20b (cached)",
-      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (cached)",
-      "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
       "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free (cached)"
     ],
     "prompt_version": "2026-12-14.14",
     "brief_generation": "llm",
     "data_source": "Adzuna job search API (live postings)",
-    "generated_at": "2026-12-14T04:17:21.268284Z",
+    "generated_at": "2026-12-14T05:05:27.218037Z",
     "seconds_by_stage": {
       "understand request": 0.0,
       "plan search": 0.0,
       "fetch postings": 0.0,
       "relevance check": 0.0,
-      "analyse postings": 244.3,
+      "analyse postings": 0.1,
       "statistics": 0.0,
-      "write brief": 4.9
+      "write brief": 0.0
     }
   }
 }

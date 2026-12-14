@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol
 
-from talent_scout.config import RUN_TIME_LIMIT_S
+from talent_scout.config import ANALYSIS_SAMPLE_SIZE, RUN_TIME_LIMIT_S
 from talent_scout.infra.cache import NullCache, SqliteKV
 from talent_scout.infra.fx import get_rate
 from talent_scout.infra.timing import RunTimer
@@ -50,6 +50,8 @@ class ScoutContext:
     # Active seconds (pauses excluded, earlier segments included) before the run stops starting
     # LLM work; None or 0 means no limit.
     run_time_limit_s: float | None = RUN_TIME_LIMIT_S
+    # Relevant postings read in depth; above it, a reproducible random sample. 0 reads them all.
+    analysis_sample_size: int = ANALYSIS_SAMPLE_SIZE
 
     def time_left(self) -> float | None:
         """Seconds of the run's time limit left (negative once passed); None without a limit."""

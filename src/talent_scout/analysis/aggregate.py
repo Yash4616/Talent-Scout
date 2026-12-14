@@ -171,10 +171,11 @@ def compute_market_stats(
     analysed = [by_id[i] for i in analysed_ids if i in by_id]
     extracted = [extractions[p.id] for p in analysed if p.id in extractions]
 
-    # Salary: structured fields work without an extraction; text salaries need one.
-    outcomes = [salary_mod.observe(p, extractions.get(p.id), local_currency) for p in analysed]
+    # Salary: structured fields work without an extraction, so every relevant posting's are used
+    # even when only a sample was read in depth; pay stated only in the text needs a reading.
+    outcomes = [salary_mod.observe(p, extractions.get(p.id), local_currency) for p in relevant]
     rate = fx.rate if fx else 1.0
-    salary = salary_mod.summarise(outcomes, len(analysed), report_currency, fx_rate=rate)
+    salary = salary_mod.summarise(outcomes, len(relevant), report_currency, fx_rate=rate)
     if fx:
         salary = salary.model_copy(update={"fx": fx})
 

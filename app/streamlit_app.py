@@ -50,12 +50,13 @@ EXAMPLES_PER_ROW = 2
 
 
 def run_length_note(review_plan: bool) -> str:
-    """What to expect before starting. Measured runs take 100-180 s of agent work, and a large
-    market (360 postings) about 6 minutes; the run time limit (RUN_TIME_LIMIT_S, 300 s of active
-    time by default) stops new model work, not the run. Clarify asks only when the request is
+    """What to expect before starting. Measured uncached runs take 3 to 4 minutes, a large market
+    (Registered Nurse, Texas: 355 relevant postings, 120 read in depth) 3.5 minutes; cached
+    re-runs are faster. The run time limit (RUN_TIME_LIMIT_S, 300 s of active time by default)
+    stops new model work, not the run. Clarify asks only when the request is
     unclear, in at most MAX_CLARIFY_ROUNDS rounds; plan review pauses only when it is on."""
     note = (
-        "A run usually takes 2 to 5 minutes; a large market can take longer. If the request "
+        "A run usually takes 2 to 4 minutes. If the request "
         "is unclear, you'll get up to two rounds of quick questions first"
     )
     if review_plan:

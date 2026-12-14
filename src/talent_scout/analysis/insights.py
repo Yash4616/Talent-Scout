@@ -211,16 +211,25 @@ def build_insights(
             Insight(
                 id="pay_disclosure",
                 dimension="compensation",
+                # the job-board-estimate count is only a finding when some were excluded
                 facts={
                     "disclosure_share": fmt_pct(s.disclosure_share or 0),
                     "disclosed_postings": str(stated),
                     "analysed_postings": str(s.analysed_postings),
-                    "predicted_excluded": str(s.predicted_excluded),
+                    **(
+                        {"predicted_excluded": str(s.predicted_excluded)}
+                        if s.predicted_excluded
+                        else {}
+                    ),
                 },
                 default_text=(
                     f"{fmt_pct(s.disclosure_share or 0)} of postings ({stated} of "
-                    f"{s.analysed_postings}) disclose pay; {s.predicted_excluded} job-board salary "
-                    f"estimates were excluded."
+                    f"{s.analysed_postings}) disclose pay"
+                    + (
+                        f"; {s.predicted_excluded} job-board salary estimates were excluded."
+                        if s.predicted_excluded
+                        else "."
+                    )
                 ),
                 n_postings=s.analysed_postings,
                 confidence=conf,

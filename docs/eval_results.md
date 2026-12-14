@@ -1,6 +1,6 @@
 # Live prompt eval results
 
-Generated 2026-12-14 07:37 by `pytest tests/evals -m llm`. Prompt version `2026-12-14.12`.
+Generated 2026-12-14 10:28 by `pytest tests/evals -m llm`. Prompt version `2026-12-14.14`.
 Models: reasoning `openai/gpt-oss-120b`, extraction `openai/gpt-oss-20b`, structured method `function_calling`, fallbacks: nvidia/nemotron-3-ultra-550b-a55b:free, nvidia/nemotron-3.5-lightning-30b-a3b.
 
 Single run, so rates carry sampling noise; small suites (n<20) are indicative only.
@@ -14,7 +14,7 @@ Single run, so rates carry sampling noise; small suites (n<20) are indicative on
 | e2e: run finished with a brief | 2 | 2 | 100% |
 | e2e: brief valid on first LLM attempt | 2 | 2 | 100% |
 | e2e: brief LLM-written (not template) | 2 | 2 | 100% |
-| e2e: no failed analysis batches | 2 | 2 | 100% |
+| e2e: no failed analysis batches | 1 | 2 | 50% |
 | e2e: evidence drops (info) | 2 | 2 | 100% |
 | e2e: warnings (info) | 2 | 2 | 100% |
 | e2e: ambiguous request paused for the role | 1 | 1 | 100% |
@@ -30,6 +30,7 @@ Single run, so rates carry sampling noise; small suites (n<20) are indicative on
 
 ## Misses
 
+- **e2e: no failed analysis batches / Data Analyst, Bangalore**: batch 2: 1 posting missing from the model's output
 - **extraction: expected skills found / e1**: missing=['pandas'] got=['excel', 'powerbi', 'python', 'sql']
 - **extraction: expected skills found / e2**: missing=['CI/CD'] got=['aws', 'go', 'kubernetes', 'terraform', 'typescript']
 - **extraction: evidence quoted verbatim / e5**: 1 of 3 facts had non-verbatim evidence and would be dropped
@@ -60,11 +61,11 @@ Single run, so rates carry sampling noise; small suites (n<20) are indicative on
 | intake: country parsed | Engineer, Texas | pass | got=us expected=us |
 | clarity: ask-or-skip decision | Analyst, New York City | pass | asked=['role'] expected=['role'] \| Which type of analyst are you interested in? |
 | intake: country parsed | Analyst, New York City | pass | got=us expected=us |
-| clarity: ask-or-skip decision | Manager, Mumbai | pass | asked=['role'] expected=['role'] \| Which type of manager are you interested in? |
+| clarity: ask-or-skip decision | Manager, Mumbai | pass | asked=['role'] expected=['role'] \| Which specific manager function are you interested in? |
 | intake: country parsed | Manager, Mumbai | pass | got=in expected=in |
-| clarity: ask-or-skip decision | Consultant, Singapore | pass | asked=['role'] expected=['role'] \| Which consulting specialization do you want to research? |
+| clarity: ask-or-skip decision | Consultant, Singapore | pass | asked=['role'] expected=['role'] \| Which type of consultant role are you targeting? |
 | intake: country parsed | Consultant, Singapore | pass | got=sg expected=sg |
-| clarity: ask-or-skip decision | Truck Driver, California | pass | asked=['location'] expected=['location'] \| Do you want job postings for the entire state of California or a specific city? |
+| clarity: ask-or-skip decision | Truck Driver, California | pass | asked=['location'] expected=['location'] \| Do you want job data for the whole state of California or for a specific city? |
 | intake: country parsed | Truck Driver, California | pass | got=us expected=us |
 | clarity: ask-or-skip decision | Nurse, Springfield | pass | asked=['location'] expected=['location'] \| Which country is Springfield in? |
 | intake: country parsed | Nurse, Springfield | pass | got=None expected=None |
@@ -78,15 +79,15 @@ Single run, so rates carry sampling noise; small suites (n<20) are indicative on
 | e2e: run finished with a brief | Data Analyst, Bangalore | pass | abort=None |
 | e2e: brief valid on first LLM attempt | Data Analyst, Bangalore | pass | first-attempt errors: [] |
 | e2e: brief LLM-written (not template) | Data Analyst, Bangalore | pass | generation=llm, attempts=1 |
-| e2e: no failed analysis batches | Data Analyst, Bangalore | pass | none |
-| e2e: evidence drops (info) | Data Analyst, Bangalore | pass | 24 extracted facts dropped for non-verbatim evidence over 80 postings |
+| e2e: no failed analysis batches | Data Analyst, Bangalore | FAIL | batch 2: 1 posting missing from the model's output |
+| e2e: evidence drops (info) | Data Analyst, Bangalore | pass | 12 extracted facts dropped for non-verbatim evidence over 80 postings |
 | e2e: warnings (info) | Data Analyst, Bangalore | pass | none |
 | e2e: ambiguous request paused for the role | Engineer, Texas | pass | fields asked: ['location', 'role'] |
 | e2e: run finished with a brief | Engineer, Texas | pass | abort=None |
 | e2e: brief valid on first LLM attempt | Engineer, Texas | pass | first-attempt errors: [] |
 | e2e: brief LLM-written (not template) | Engineer, Texas | pass | generation=llm, attempts=1 |
 | e2e: no failed analysis batches | Engineer, Texas | pass | none |
-| e2e: evidence drops (info) | Engineer, Texas | pass | 32 extracted facts dropped for non-verbatim evidence over 80 postings |
+| e2e: evidence drops (info) | Engineer, Texas | pass | 48 extracted facts dropped for non-verbatim evidence over 80 postings |
 | e2e: warnings (info) | Engineer, Texas | pass | none |
 | extraction: posting returned | e1 | pass |  |
 | extraction: evidence quoted verbatim | e1 | pass | 0 of 6 facts had non-verbatim evidence and would be dropped |

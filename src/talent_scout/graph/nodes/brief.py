@@ -52,7 +52,28 @@ _CONFIDENCE_LABEL = re.compile(
 
 
 # "... (5 postings) (low confidence), based on few postings." -> the tag is in its own column
-_CONFIDENCE_TAG = re.compile(r"\s*\((?:high|medium|low)\s+confidence\)", re.IGNORECASE)
+# a repeated tag anywhere after the finding: "(high confidence)", "(High)", " – High confidence.",
+# ", medium confidence", "; Low confidence"
+_CONFIDENCE_TAG = re.compile(
+    r"(?:\s*\((?:high|medium|low)(?:\s+confidence)?\)"
+    r"|\s*[-\u2013\u2014,;:]\s*(?:high|medium|low)\s+confidence(?=\s*[.!]?\s*$))",
+    re.IGNORECASE,
+)
+
+
+CACHED_SUFFIX = " (cached)"
+
+
+def distinct_models(labels: list[str]) -> list[str]:
+    """Each model once for the run notes. The router labels a cache hit "<model> (cached)";
+    a model that answered both live and from the cache is listed once, unmarked, and a model
+    whose every answer came from the cache keeps the mark."""
+    live = {m for m in labels if not m.endswith(CACHED_SUFFIX)}
+    out = set(live)
+    for m in labels:
+        if m.endswith(CACHED_SUFFIX) and m.removesuffix(CACHED_SUFFIX) not in live:
+            out.add(m)
+    return sorted(out)
 
 
 def strip_confidence_label(text: str) -> str:
@@ -429,7 +450,7 @@ def _run_notes(state: ScoutState, generation: str, runtime: Runtime[ScoutContext
         enough_postings=bool(state.get("enough_postings")),
         fetch_attempts=state.get("fetch_log", []),
         warnings=list(dict.fromkeys(warnings)),
-        models_used=sorted(set(state.get("models_used", []))),
+        models_used=distinct_models(state.get("models_used", [])),
         prompt_version=PROMPT_VERSION,
         brief_generation=generation,  # type: ignore[arg-type]
         data_source="Adzuna job search API (live postings)",

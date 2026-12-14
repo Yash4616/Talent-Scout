@@ -224,13 +224,29 @@ def test_large_sample_is_batched_in_parallel_and_survives_a_failed_batch(graph):
     handlers[BatchExtraction] = flaky
     llm = ScriptedLLM(handlers)
     jobs = FakeJobs({"data analyst": make_postings(250)})
-    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs))
+    # sampling off: every one of the 200 relevant postings is read, in parallel batches
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs, analysis_sample_size=0))
     v = snap.values
     assert len(v["batches"]) >= 2
     assert len(v["analysis_ids"]) == 200  # tool fetches at most 200 per phrase
     assert "brief" in v
     # the failed batch was split and retried; anything still missing is reported, not hidden
     assert v["stats"].extraction_coverage <= len(v["analysis_ids"])
+
+
+def test_large_market_reads_a_sample_in_depth_and_counts_every_posting(graph):
+    llm = ScriptedLLM(default_handlers(BANGALORE))
+    jobs = FakeJobs({"data analyst": make_postings(250)})
+    _, snap = start(graph, "Data Analyst, Bangalore", ctx(llm, jobs, analysis_sample_size=50))
+    v = snap.values
+    relevant = v["relevant_ids"]
+    assert len(relevant) == 200
+    assert len(v["analysis_ids"]) == 50 and set(v["analysis_ids"]) <= set(relevant)
+    stats = v["stats"]
+    assert stats.demand.relevant_postings == 200  # counts use every relevant posting
+    assert stats.salary.analysed_postings == 200  # structured pay too
+    assert stats.extraction_coverage <= 50  # skills and work mode come from the sample
+    assert any("random sample of 50 of the 200" in a for a in v["brief"].run_notes.assumptions)
 
 
 def test_ungrounded_brief_is_retried_then_accepted(graph):

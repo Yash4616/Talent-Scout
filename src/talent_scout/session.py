@@ -93,6 +93,7 @@ def build_app(settings: Settings | None = None):
             cache=cache,
             review_plan=review_plan,
             run_time_limit_s=s.run_time_limit_s,
+            analysis_sample_size=s.analysis_sample_size,
         )
 
     return graph, context

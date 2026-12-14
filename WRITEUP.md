@@ -2,117 +2,71 @@
 
 ## Architecture
 
-The agent is a single, flat LangGraph `StateGraph` of 24 nodes. Every decision is a conditional
-edge defined in `graph/routing.py`, not an `if` hidden inside a node. Both required decisions
-are explicit edges:
-- *request clear?* (`route_after_assessment`);
-- *enough relevant postings?* (`route_enough_postings`): proceed, broaden (at most 2 times), or
-  continue with what we have and say so.
+One flat LangGraph `StateGraph` (24 nodes). Every decision is a conditional edge in
+`graph/routing.py`, including the two required ones: *request clear?* and *enough relevant
+postings?* (proceed, broaden at most twice, or continue and say so).
 
-**Core rule: the LLM decides and extracts; Python counts.** The model does the parts that need
-language understanding:
-- parsing and disambiguating the request;
-- planning title variants;
-- driving the `search_jobs` tool;
-- judging title relevance;
-- extracting skills (each with a verbatim quote);
-- phrasing the brief.
+**The LLM decides and extracts; Python counts.** The model parses the request, plans title
+variants, drives the `search_jobs` tool, judges title relevance, extracts skills with a verbatim
+quote, and phrases the brief. It never produces a statistic: medians, shares, confidence tags
+and the outlook label are computed in `analysis/`, and a grounding validator rejects any draft
+whose text cites a number that was not computed (retry with the errors, then a template).
 
-It never produces a statistic. Medians, shares, confidence tags and the outlook label are
-computed in `analysis/`, and the final `MarketBrief` copies them from code. A grounding validator
-parses every number in the LLM's text and rejects drafts that cite anything not computed.
-
-**State design:**
-- One `TypedDict` of Pydantic values, grouped by stage.
-- Explicit reducers wherever two nodes or parallel workers write: `operator.add` for logs, a
-  dict merge for postings and extractions.
-- Postings live in typed state, not in `messages`, so the model's context stays small.
-- Dependencies (LLM router, jobs client, caches, clock) are injected through LangGraph's runtime
-  `context`. Nothing unserialisable enters the checkpoint, and tests swap in fakes without
-  patching.
-
-**Fetch design:**
-- Plan, then execute: each round opens with every approved title variant searched in parallel
-  by code. In live runs the Groq model made one search per turn even when asked to batch, which
-  cost a model round-trip per search. The model then sees the results and chooses any further
-  searches, or stops. Location and date window come from the approved plan, so the model
-  can't drift to a place the user didn't ask for.
-- Title-only search keeps results on-role (Data Analyst, Delhi: 17 precise postings instead
-  of 47 mixed ones). The first broaden adds description search.
-
-**Analysis design:**
-- Analysis fans out with `Send` over token-budgeted batches.
-- A failed batch is split once and retried, then reported.
+- **State:** one `TypedDict` of Pydantic values with explicit reducers where parallel workers
+  write. Postings live in typed state, not in `messages`. The LLM router, jobs client, caches
+  and clock come through the runtime `context`, so the checkpoint stays serialisable and tests
+  swap in fakes.
+- **Fetch:** each round opens with every approved variant searched in parallel by code (the Groq
+  model made one search per turn even when asked to batch); the model then picks further
+  searches or stops. Title-only search keeps results on-role; the first broaden widens it.
+- **Analysis:** `Send` fans out over token-budgeted batches spread across three providers. Above
+  120 relevant postings a reproducible random sample of 120 is read in depth, keeping any
+  share's 95% interval within ±9 points; counts and structured pay use every posting. A large
+  market went from about 6 to 3.5 minutes.
 
 ## Human-in-the-loop
 
-There are two pauses, both `interrupt()` inside a dedicated node that has no side effects before
-the interrupt. That matters because LangGraph re-runs the node from the top on resume.
+Two pauses, each an `interrupt()` in a node with no side effects before it, because LangGraph
+re-runs the node on resume.
 
-1. **`clarify`**
-   - The questions were computed earlier, in `assess_clarity`.
-   - Code-enforced rules always ask about unsupported or missing locations. The prompt and a
-     code filter stop questions about seniority or currency (the brief covers all levels, in
-     local currency).
-   - Resume accepts `{question_id: answer}`, a list, or a plain string. Answers go into
-     `qa_log`.
-   - A vague answer ("not sure") gets one narrower follow-up. After 2 rounds the agent proceeds
-     on each question's default and records it as an assumption.
-2. **`review_plan`** (optional, and remembered per user)
-   - The user can approve, cancel, or edit the plan.
-   - An edit is validated by a Pydantic model that rejects unknown fields. A rejected edit
-     loops back to the same pause with the error shown.
+1. **`clarify`:** questions are computed earlier in `assess_clarity`. Code always asks about a
+   missing or unsupported location and never about seniority or currency. A vague answer gets
+   one narrower follow-up; after two rounds the agent proceeds on stated defaults and records
+   them as assumptions. A request with no role stops before any search.
+2. **`review_plan`** (optional, remembered per user): approve, cancel or edit. Edits are
+   validated by a Pydantic model; a rejected edit returns to the pause with the error.
 
-Resuming uses `Command(resume=...)` on the same `thread_id`. A `SqliteSaver` makes this work
-across process restarts and browser refreshes; one test resumes on a brand-new graph instance.
-A `Store` remembers currency and plan-review preferences across threads.
+Resume is `Command(resume=...)` on the same `thread_id`; `SqliteSaver` makes it survive restarts
+and browser refreshes, and a `Store` keeps preferences across threads.
 
-## Failure modes (be honest)
+## Failure modes (measured)
 
-Measured by the live eval suite (`pytest tests/evals -m llm`, one run on 2026-12-14, prompt
-version .12; full table in `docs/eval_results.md`): 59 of 63 cases passed.
-- Clarity (ask or skip, 16/16), country parsing (16/16), skill merging (12/12) and both
-  end-to-end runs (LLM-written brief, valid on the first attempt) passed every case.
-- Title relevance: 24/25. The miss accepted "Data Analyst Intern"; internships are now
-  excluded by code unless one was requested.
-- Extraction: every posting returned, work mode and pay text 5/5, but expected skills were all
-  found in only 2 of 5 postings ("pandas" inside "Python (pandas)", "CI/CD", "bank
-  reconciliation" were missed) and 1 of 5 had a quote that was not verbatim (dropped by the
-  check). I tried counting a skill the model found elsewhere in the run wherever its exact
-  words appeared, and dropped it: in the Austin sample it lifted "Artificial Intelligence"
-  from 4% to 30% from one employer's company blurb, which the model had rightly not read as a
-  requirement. Skill shares therefore stay conservative lower bounds.
-Further known limits:
-- **Demand ≠ difficulty.** There is no candidate-supply data. "Hard to fill" really means "high
-  demand pressure". The rubric cut-offs are reasoned, not calibrated.
-- **One source, partial text.** Adzuna coverage varies by country and sector. If descriptions
-  are truncated snippets, skill shares understate reality.
-- **Relevance errors.**
-  - Titles are judged without the full description, so a generic title can be misjudged.
-  - If the relevance LLM fails, titles are *kept* (fail-open), which can inflate counts. A
-    warning says so.
-- **Pay-period guesses.** An unstated period is inferred from magnitude. A part-time annual
-  figure can be mistaken for monthly pay.
-- **Found late (fixed 2026-12-14):** "0% remote" was tagged High with 3 of 83 postings
-  stating a work mode (the tag now depends on how many state one); a jobs API failing every
-  search produced a "0 postings" brief (the run now stops with the reason). Non-English place
-  names are still unchecked live.
-- **Wording vs digits.** The grounding check catches invented figures and fraction words ("a
-  third", "one in four" must be within 5 points of a computed share), but not vague claims
-  ("most employers").
-- **Throughput.** Free-tier Groq allows 8K tokens/min per model. Small batches spill over to
-  the fallback providers, and caches make repeat runs fast, but a first run on several hundred
-  postings still takes minutes. A run time limit (300 s of active work, pauses excluded) stops
-  the wait: postings not yet analysed are counted in the run notes and the brief falls back to
-  the verified template wording.
+Live evals (`pytest tests/evals -m llm`, prompt .14, 2026-12-14; `docs/eval_results.md`):
+**59 of 63 passed**, the same four misses as on prompt .12.
+- Clarity (16/16), country parsing (16/16), skill merging (12/12) and both end-to-end runs
+  (LLM-written brief, valid on the first attempt) passed every case.
+- Relevance 24/25: the model accepts "Data Analyst Intern"; code then excludes internships
+  unless one was requested.
+- Extraction is the weak suite: all expected skills found in 2 of 5 postings ("pandas" inside
+  "Python (pandas)", "CI/CD", "bank reconciliation" missed), and 1 of 5 had a non-verbatim
+  quote, which the check dropped.
+
+- **Demand is not difficulty.** No candidate-supply data exists, so "Hard to fill" means high
+  demand pressure; the rubric cut-offs are reasoned, not calibrated.
+- **Partial text.** Adzuna returns 500 characters per posting, so skill shares are lower bounds.
+  Counting a skill wherever its words appeared was tried and dropped: one employer's company
+  blurb lifted "Artificial Intelligence" from 4% to 30%.
+- **Relevance** is judged on titles; if that model fails, titles are kept and a warning says so.
+- **Pay periods** left unstated are inferred from magnitude; a part-time annual figure can look
+  monthly. In sampled markets, pay written only in the text of unsampled postings is not read.
+- **Grounding** catches invented figures and fraction words, not vague claims ("most").
+- **Free tiers** allow 8K tokens/min per model. A run time limit (300 s of active work) stops
+  the wait, counts what was skipped and falls back to the verified template.
 
 ## What's next
 
-1. **Calibrate.** Tune the outlook cut-offs and salary bands on many real runs, and raise
-   extraction recall (the weakest eval suite) with a stronger extraction model when the free
-   tier allows.
-2. **Fetch full descriptions** where the terms allow, to improve skill recall.
-3. **Add a second data source** to cross-check volume and pay.
-4. **Add supply-side signals** so "Hard to fill" measures more than demand.
-5. **Embeddings-based skill clustering** instead of an alias table plus an LLM pass.
-6. **Grow the labelled eval sets** (63 cases today) and run them on a schedule.
+1. Calibrate the outlook cut-offs on many real runs; raise extraction recall with a stronger
+   model.
+2. Full descriptions or a second source, where terms allow, for skill recall and cross-checks.
+3. Supply-side signals, so "Hard to fill" measures more than demand.
+4. Grow the labelled eval sets and run them on a schedule.

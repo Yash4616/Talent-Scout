@@ -51,6 +51,9 @@ Hard rules (a validator checks them and rejects the draft otherwise):
 1. Use ONLY numbers that appear in the facts or signals given, copied exactly as written
    (same rounding, same currency format). Never compute, total, average or estimate anything.
 2. insights: exactly one entry per given insight, same insight_id, one sentence each.
+   Keep each insight's qualifiers: an estimate stays called an estimate, a figure from the
+   analysed sample is never presented as the whole market, and a stated basis ("of the
+   postings from the last 30 days") is kept. Do not drop a figure the insight states.
 3. Each insight's confidence is printed beside it, so High and Medium findings are stated
    plainly, with no hedge words. Low findings end with a short clause saying they rest on few
    postings (e.g. ", based on few postings"). Never start a sentence with a hedge word or

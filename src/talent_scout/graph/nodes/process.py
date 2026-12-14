@@ -59,6 +59,11 @@ REVIEW_WORDS = {
 }
 
 
+# Titles the model skipped are asked again in lists of this size, for at most this many rounds.
+RELEVANCE_REASK_SIZE = 10
+RELEVANCE_REASKS = 2
+
+
 def _align(judgements, display: list[str]) -> dict:
     """Map each verdict to its title. The echoed title text decides; the index is only trusted
     when it points at that same title, so a model that numbers from 1 cannot shift verdicts
@@ -147,18 +152,33 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         chunk = titles[start : start + T.TITLE_BATCH_SIZE]
         display = [undecided[t][0].title for t in chunk]
         verdict: dict = {}
+        error: StructuredOutputError | None = None
         try:
             verdict = judge(display)
-            # Models sometimes stop early on a long list (a live run returned 10 verdicts for
-            # 60 titles). Ask once more for just the titles that were skipped.
-            skipped = [i for i in range(len(chunk)) if i not in verdict]
-            if skipped:
-                again = judge([display[i] for i in skipped])
-                verdict.update({skipped[j]: v for j, v in again.items()})
         except StructuredOutputError as exc:
+            error = exc
+        # Models sometimes stop early on a list (live runs returned 10 verdicts for 60 titles,
+        # and 2 for 19). Ask again for just the skipped titles, in short lists, at most twice.
+        for _ in range(RELEVANCE_REASKS):
+            skipped = [i for i in range(len(chunk)) if i not in verdict]
+            if not skipped or (error and not verdict):
+                break  # nothing left, or the providers are failing outright
+            progress = False
+            for s in range(0, len(skipped), RELEVANCE_REASK_SIZE):
+                part = skipped[s : s + RELEVANCE_REASK_SIZE]
+                try:
+                    again = judge([display[i] for i in part])
+                except StructuredOutputError as exc:
+                    error = exc
+                    continue
+                progress = progress or bool(again)
+                verdict.update({part[j]: v for j, v in again.items()})
+            if not progress:
+                break
+        if error and len(verdict) < len(chunk):
             warnings.append(
                 f"Title relevance check failed for {len(chunk) - len(verdict)} titles; they "
-                f"were kept unverified ({exc})."
+                f"were kept unverified ({error})."
             )
         for i, key in enumerate(chunk):
             judgement = verdict.get(i)
@@ -168,7 +188,7 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
                 else:
                     excluded[p.id] = f"title judged a different role: {judgement.reason}"
         missing = len(chunk) - len(verdict)
-        if verdict and missing:
+        if verdict and missing and not error:
             warnings.append(f"{missing} titles got no relevance judgement and were kept.")
 
     return {

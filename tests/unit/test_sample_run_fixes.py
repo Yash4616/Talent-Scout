@@ -218,3 +218,46 @@ def test_repeated_confidence_label_is_removed_from_insight_text():
     assert (
         strip_confidence_label("Low pay is common: see below.") == "Low pay is common: see below."
     )
+
+
+def _lazy_relevance(answer_count):
+    """A relevance model that answers only `answer_count(call_no, n_titles)` titles per call."""
+    calls = []
+
+    def respond(messages):
+        lines = re.findall(r"^(\d+)\. (.*)$", _human_text(messages), re.M)
+        calls.append(len(lines))
+        keep = lines[: answer_count(len(calls), len(lines))]
+        return TitleRelevanceBatch(
+            judgements=[
+                {"index": int(i), "title": t, "relevant": False, "reason": "test"} for i, t in keep
+            ]
+        )
+
+    return calls, respond
+
+
+def _titled_postings(n):
+    titles = [f"Backend Platform Developer {chr(65 + i)}" for i in range(n)]
+    return [
+        p.model_copy(update={"title": t}) for p, t in zip(make_postings(n), titles, strict=True)
+    ]
+
+
+def test_skipped_titles_are_re_asked_in_short_lists_over_two_rounds():
+    # A live run answered 2 of 19 titles, and one re-ask was not enough.
+    # Call 1: 2 of 19. Re-ask round 1: lists of 10 and 7; the 10-list gets no answers, the
+    # 7-list is answered. Round 2: the remaining 10 are answered.
+    calls, respond = _lazy_relevance(lambda no, n: {1: 2, 2: 0}.get(no, n))
+    out = _process(_titled_postings(19), ScriptedLLM({TitleRelevanceBatch: respond}))
+    assert calls == [19, 10, 7, 10]
+    assert len(out["excluded"]) == 19 and out["relevant_ids"] == []
+    assert not any("no relevance judgement" in w for w in out["warnings"])
+
+
+def test_re_asking_stops_when_the_model_answers_nothing():
+    calls, respond = _lazy_relevance(lambda no, n: 2 if no == 1 else 0)
+    out = _process(_titled_postings(19), ScriptedLLM({TitleRelevanceBatch: respond}))
+    assert calls == [19, 10, 7]  # one round without progress, then stop
+    assert len(out["relevant_ids"]) == 17  # unjudged titles are kept, and the run says so
+    assert any("17 titles got no relevance judgement" in w for w in out["warnings"])

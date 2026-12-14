@@ -160,6 +160,10 @@ def verify(item: PostingExtraction, posting: Posting) -> tuple[PostingExtraction
     return item.model_copy(update=update), drops
 
 
+def _n_postings(n: int) -> str:
+    return f"{n} posting" if n == 1 else f"{n} postings"
+
+
 OUTAGE_PAUSE_S = 8.0  # one pause before retrying a batch that failed only on the network
 
 # Wording of postings left unanalysed because the run's time limit had passed; the run notes
@@ -226,9 +230,9 @@ def _extract(
                 and a[2]
                 and not any(_TIME_LIMIT_SKIP_RE.search(f) for f in halves)
             ):
-                return [], [], [f"{len(postings)} postings not analysed: {a[2][0][:160]}"]
+                return [], [], [f"{_n_postings(len(postings))} not analysed: {a[2][0][:160]}"]
             return a[0] + b[0], a[1] + b[1], a[2] + b[2]
-        return [], [], [f"{len(postings)} postings not analysed: {str(exc)[:160]}"]
+        return [], [], [f"{_n_postings(len(postings))} not analysed: {str(exc)[:160]}"]
 
 
 def analyse_batch(task: BatchTask, runtime: Runtime[ScoutContext]) -> dict:
@@ -256,7 +260,7 @@ def analyse_batch(task: BatchTask, runtime: Runtime[ScoutContext]) -> dict:
         runtime.context.cache.set(CACHE_NS, _cache_key(posting), verified.model_dump(mode="json"))
     missing = len(by_id) - len(out)
     if missing and not failures:
-        failures.append(f"{missing} postings missing from the model's output")
+        failures.append(f"{_n_postings(missing)} missing from the model's output")
     return {
         "extractions": out,
         "evidence_drops": drops,

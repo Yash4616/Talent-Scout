@@ -81,11 +81,14 @@ but not yet run; its measured rates will replace this sentence.
     warning says so.
 - **Pay-period guesses.** An unstated period is inferred from magnitude. A part-time annual
   figure can be mistaken for monthly pay.
-- **Wording vs digits.** The grounding check catches invented figures, but not vague verbal
-  claims ("most employers").
+- **Wording vs digits.** The grounding check catches invented figures and fraction words ("a
+  third", "one in four" must be within 5 points of a computed share), but not vague claims
+  ("most employers").
 - **Throughput.** Free-tier Groq allows 8K tokens/min per model. Small batches spill over to
   the fallback providers, and caches make repeat runs fast, but a first run on several hundred
-  postings still takes minutes.
+  postings still takes minutes. A run time limit (300 s of active work, pauses excluded) stops
+  the wait: postings not yet analysed are counted in the run notes and the brief falls back to
+  the verified template wording.
 
 ## What's next
 

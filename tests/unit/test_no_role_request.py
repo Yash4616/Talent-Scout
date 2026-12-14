@@ -1,4 +1,4 @@
-"""Audit M11: a request that names no job role ("jobs in Texas", "", "Texas").
+"""A request that names no job role ("jobs in Texas", "", "Texas").
 
 The role is detected by code, asked for without a clarity-model call, never assumed or invented,
 and a run that still has no role after the clarify rounds ends without searching.

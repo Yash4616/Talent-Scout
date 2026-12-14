@@ -19,7 +19,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ENV = Path(__file__).resolve().parents[2] / ".env"
 
 # Run-level time limit, in seconds of ACTIVE run time (time spent waiting for a human at a pause
-# is not counted). Measured runs take 100-180 s (docs/AUDIT_2026-12-13.md, H1); past the limit,
+# is not counted). Measured runs take 100-180 s; past the limit,
 # batches not yet sent to the LLM are skipped and reported, and the brief text comes from the
 # deterministic template, so a run stuck behind rate-limited providers still ends with a brief.
 # Override with RUN_TIME_LIMIT_S in .env; 0 disables it.

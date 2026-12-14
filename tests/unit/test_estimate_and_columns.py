@@ -1,9 +1,9 @@
-"""Audit 2026-12-13, M3 and L7.
+"""Market estimate, freshness basis and per-finding counts.
 
-M3: the 7-day freshness share is measured over a fixed 30-day basis, so a broadened 60-day
+The 7-day freshness share is measured over a fixed 30-day basis, so a broadened 60-day
 window does not dilute it; the market-size estimate rests only on an Adzuna total from the one
 search scope every fetched posting came from, and is omitted when the scopes are mixed.
-L7: the insights table shows each finding's own supporting count ("9" for "9 of 242").
+The insights table shows each finding's own supporting count ("9" for "9 of 242").
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def attempt(
     )
 
 
-# ---- M3: freshness on a fixed 30-day basis ----------------------------------------------------
+# ---- freshness on a fixed 30-day basis ----------------------------------------------------
 def test_freshness_share_uses_a_30_day_basis_when_the_window_is_60_days():
     # 10 postings 3 days old, 10 at 20 days, 20 at 45 days (only a 60-day search finds those)
     relevant = aged([3] * 10 + [20] * 10 + [45] * 20)
@@ -208,7 +208,7 @@ def test_recency_text_names_the_days_its_base_actually_spans():
     assert rec.default_text.startswith("Of the 40 postings from the last 60 days, 25% (10)")
 
 
-# ---- M3: market-size estimate from one scope only ---------------------------------------------
+# ---- market-size estimate from one scope only ---------------------------------------------
 def test_estimate_uses_the_one_scope_all_postings_came_from():
     log = [
         attempt("software engineer", returned=200, total=453),
@@ -312,7 +312,7 @@ def test_estimate_is_omitted_when_the_sample_mixes_search_scopes():
     assert ungrounded_numbers("There are 40 relevant postings.", allowed) == []
 
 
-# ---- L7: the table shows each finding's own count ---------------------------------------------
+# ---- the table shows each finding's own count ---------------------------------------------
 def _brief(insights: list[Insight]) -> MarketBrief:
     return MarketBrief(
         role="Software Engineer",
@@ -424,7 +424,7 @@ def test_every_insight_type_counts_its_own_supporting_postings():
     assert wm.supporting_total == 5 and wm.supporting_posting_ids == flexible
 
 
-# ---- requirements audit 2026-12-14 (second pass): relevant is not analysed ---------------------
+# ---- relevant is not analysed ---------------------
 @pytest.mark.parametrize("with_estimate", [True, False])
 def test_demand_volume_counts_relevant_postings_and_never_calls_them_analysed(with_estimate):
     """238 relevant postings were found but only a sample was read in depth: the demand

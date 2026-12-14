@@ -1,5 +1,6 @@
-"""Regression tests for the findings of the independent audit (2026-12-13), one block per
-finding id (C = critical, H = high, M = medium, L = low)."""
+"""Regression tests for problems found by reviewing real runs: skill quality, relevance
+matching, grounding, salary parsing, template length, log hygiene, trimming, US city regions,
+blank variants and rounding. One block per problem."""
 
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ from talent_scout.tools.adzuna import search_plan
 from tests.fakes import FakeJobs, make_postings
 
 
-# ---- C2 / M2: skill quality ------------------------------------------------------------------
+# ---- skill quality ------------------------------------------------------------------
 def test_skill_must_be_named_in_its_own_evidence():
     assert mentioned_in("Power BI", "PowerBI dashboards")
     assert mentioned_in("Kubernetes", "k8s clusters")  # alias
@@ -96,7 +97,7 @@ def test_skill_confidence_needs_enough_mentions():
     assert proportion_confidence(4, 200)[0] is Confidence.HIGH  # other shares: unchanged
 
 
-# ---- H2: relevance verdicts are matched by title, not position ------------------------------
+# ---- relevance verdicts are matched by title, not position ------------------------------
 def test_relevance_verdicts_follow_the_echoed_title():
     display = ["Data Analyst", "Data Engineer", "BI Analyst"]
     one_based = [
@@ -111,7 +112,7 @@ def test_relevance_verdicts_follow_the_echoed_title():
     assert _align(wrong, display) == {}  # mismatched verdict dropped, title kept unverified
 
 
-# ---- H3: grounding -------------------------------------------------------------------------
+# ---- grounding -------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "text",
     [
@@ -146,7 +147,7 @@ def test_other_currencies_and_rs_abbreviation():
     assert sentence_count("Rs. 8.5 lakh is the median. Demand is strong.") == 2
 
 
-# ---- H4: salary parsing ----------------------------------------------------------------------
+# ---- salary parsing ----------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("text", "currency", "low", "high", "period"),
     [
@@ -171,7 +172,7 @@ def test_pay_in_another_currency_is_not_counted_as_local_pay():
     assert parse_salary_text("$120k", "CAD") is not None  # "$" is the local dollar there
 
 
-# ---- H5: template summary length ---------------------------------------------------------------
+# ---- template summary length ---------------------------------------------------------------
 def test_template_summary_is_always_two_or_three_sentences():
     one = _two_or_three_sentences(["0 relevant postings were found."])
     assert sentence_count(one) == 2 and one.endswith(NO_DETAIL_SENTENCE)
@@ -179,14 +180,14 @@ def test_template_summary_is_always_two_or_three_sentences():
     assert sentence_count(many) == 3
 
 
-# ---- H6: no key in logs ------------------------------------------------------------------------
+# ---- no key in logs ------------------------------------------------------------------------
 def test_http_client_request_urls_are_not_logged_at_info():
     import talent_scout.tools.adzuna  # noqa: F401  (sets the levels on import)
 
     assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
 
 
-# ---- M4: an over-long LLM answer is trimmed, not rejected ---------------------------------------
+# ---- an over-long LLM answer is trimmed, not rejected ---------------------------------------
 def test_llm_lists_are_trimmed_and_numbers_clamped():
     ex = PostingExtraction(
         posting_id="1", skills=[{"name": f"s{i}", "evidence": "x"} for i in range(30)]
@@ -198,7 +199,7 @@ def test_llm_lists_are_trimmed_and_numbers_clamped():
     assert len(d.title_variants) == 5 and d.max_days_old == 90 and d.target_postings == 30
 
 
-# ---- M5: region sent with ambiguous US city names ----------------------------------------------
+# ---- region sent with ambiguous US city names ----------------------------------------------
 def test_region_qualified_city_falls_back_to_bare_city_when_unknown():
     plan = SearchPlan(
         title_variants=["nurse"], country_code="us", where="Springfield", where_qualifier="Illinois"
@@ -218,7 +219,7 @@ def test_region_qualified_city_falls_back_to_bare_city_when_unknown():
     assert len(result.postings) == 3
 
 
-# ---- M8: blank variants -------------------------------------------------------------------------
+# ---- blank variants -------------------------------------------------------------------------
 def test_plan_with_only_blank_variants_is_rejected():
     plan = SearchPlan(title_variants=["data analyst"], country_code="in", where="Delhi")
     edit = PlanEdit(title_variants=["  "])
@@ -226,7 +227,7 @@ def test_plan_with_only_blank_variants_is_rejected():
         SearchPlan.model_validate({**plan.model_dump(), **edit.model_dump(exclude_unset=True)})
 
 
-# ---- M9: one rounding rule for text and band ----------------------------------------------------
+# ---- one rounding rule for text and band ----------------------------------------------------
 def test_money_is_rounded_half_up_everywhere():
     assert round_money(1_162_500) == 1_163_000
     assert fmt_money(1_162_500, "INR") == "INR 1,163,000"

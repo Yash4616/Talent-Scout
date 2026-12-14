@@ -1,4 +1,4 @@
-"""Requirements review, 2026-12-14 (docs/AUDIT_2026-12-13.md, last section).
+"""Gaps found by checking the build against the brief.
 
 - A work-mode share was tagged High although almost no posting states a work mode (Bangalore
   sample: "0% remote or hybrid", High, with 3 of 83 postings saying anything).

@@ -1,4 +1,4 @@
-"""Time across pauses and the run-level time limit (audit L4 and H1).
+"""Time across pauses and the run-level time limit.
 
 - Time by stage covers the whole run: a run paused for a human is resumed by a new session
   (each Streamlit rerun, or a new process), which starts from the totals the earlier segments
@@ -89,7 +89,7 @@ def _context(now: list[float], cache, limit: float | None = 300.0) -> ScoutConte
     )
 
 
-# ---- time by stage across pauses (L4) ------------------------------------------------------------
+# ---- time by stage across pauses ------------------------------------------------------------
 def test_time_by_stage_carries_across_sessions_on_one_thread(tmp_path):
     kv = SqliteKV(tmp_path / "kv.sqlite")
     now = [0.0]

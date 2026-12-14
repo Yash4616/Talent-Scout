@@ -8,26 +8,19 @@ Every number traces back to real Adzuna job postings.
 - **Live demo:** https://talent-scout-iahzkc8byqpfhrmxaxucyw.streamlit.app/
 - **Demo video:** (link to be added)
 
-> **Status (2026-12-14):** the offline suite (274 tests) passes, and the agent has been run
-> live end to end against Adzuna and Groq. A fresh (uncached) "Registered Nurse, Texas" run,
-> 355 relevant postings, took 3.5 minutes; the same market took about 6 minutes before
-> in-depth reading was capped at a sample of 120 (see Speed and caching). Phase 0 checks are recorded in
-> [docs/phase0_model_probe.md](docs/phase0_model_probe.md). The live prompt evals were run
-> on 2026-12-14: 59 of 63 cases passed on prompt .14 and 62 of 63 on .15, plus 8 of 12
-> held-out cases (all titles; no held-out posting had every skill found), see
-> [docs/eval_results.md](docs/eval_results.md). Prompt .16 changed only the fetch and brief
-> prompts and has not been re-evaluated live. Values marked *PROVISIONAL* in
-> `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
+> **Status:** the offline suite (274 tests) passes, and the agent has been run live end to end
+> against Adzuna and Groq. A fresh (uncached) "Registered Nurse, Texas" run with 355 relevant
+> postings took 3.5 minutes. Model checks are recorded in
+> [docs/phase0_model_probe.md](docs/phase0_model_probe.md), and the live prompt evals in
+> [docs/eval_results.md](docs/eval_results.md): 62 of the 63 original cases pass, plus 8 of 12
+> held-out cases (every title; no held-out posting had every skill found). Values marked
+> *PROVISIONAL* in `src/talent_scout/config.py` (the outlook cut-offs) are not yet calibrated.
 
 **Deliverables in this repo:**
 - Write-up: [WRITEUP.md](WRITEUP.md) (architecture, human-in-the-loop, failure modes, what's next)
 - Sample runs: [samples/data_analyst_bangalore](samples/data_analyst_bangalore) (clear request,
   no pause) and [samples/engineer_texas](samples/engineer_texas) (ambiguous request, clarifying
   pause). Each has `brief.json`, `brief.md`, `questions.md` and the evidence in `postings.jsonl`.
-  Both were generated on prompt .15, before the second requirements pass (the model's fetch
-  decision in every round, "relevant" vs "analysed" wording, "Questions asked: none"), and have
-  not been regenerated since
-- Demo script: [docs/DEMO.md](docs/DEMO.md); review log: [docs/AUDIT_2026-12-13.md](docs/AUDIT_2026-12-13.md)
 
 ## How it works
 

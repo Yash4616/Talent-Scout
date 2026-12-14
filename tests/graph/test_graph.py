@@ -525,7 +525,7 @@ def test_a_used_thread_cannot_start_a_second_run(graph):
         session.start("Data Analyst, Bangalore")
 
 
-# ---- requirements review, 2026-12-14 ------------------------------------------------------------
+# ---- failures and edge cases from the brief -----------------------------------------------------
 class FailingJobs(FakeJobs):
     """Every search fails the way Adzuna does with rejected keys."""
 
@@ -572,7 +572,7 @@ def test_no_data_brief_says_why_no_skill_is_recommended(graph):
     assert "Not enough data to judge; indicative only" not in md
 
 
-# ---- requirements audit, 2026-12-14 (second pass) -----------------------------------------------
+# ---- model-decided fetch, large batches, request notes ------------------------------------------
 def test_requested_work_mode_and_extra_details_are_noted_not_silently_dropped(graph):
     from talent_scout.schemas.common import WorkMode
 

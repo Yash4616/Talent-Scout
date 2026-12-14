@@ -1,5 +1,18 @@
 # The app's own styles (app/streamlit_app.py) use a light palette: dark ink on light surfaces.
 # Pin the light theme so a viewer whose system is in dark mode doesn't get dark text on a dark
 # background.
+#
+# The colours below are copied from that palette (the :root block of the app's CSS), so
+# Streamlit's own widgets match the custom parts of the page instead of using its defaults
+# (red primary buttons, warm grey surfaces). Change both places together; a test checks that
+# they agree.
 [theme]
 base = "light"
+# --accent: primary buttons, toggles, focused inputs, progress bars, the selected tab
+primaryColor = "#2F5BBA"
+# --ink: body text
+textColor = "#1C2536"
+# plain white page, as the light base already uses
+backgroundColor = "#FFFFFF"
+# --surface: the sidebar, input fields and other widget backgrounds (also the verdict panel)
+secondaryBackgroundColor = "#F4F6F9"

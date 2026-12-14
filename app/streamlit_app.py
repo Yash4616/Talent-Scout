@@ -46,6 +46,23 @@ EXAMPLES = [
     "Registered Nurse, London",
     "Senior Software Engineer, Austin",
 ]
+EXAMPLES_PER_ROW = 2
+
+
+def run_length_note(review_plan: bool) -> str:
+    """What to expect before starting. Measured runs take 100-180 s of agent work, and a large
+    market (360 postings) about 6 minutes; the run time limit (RUN_TIME_LIMIT_S, 300 s of active
+    time by default) stops new model work, not the run. Clarify asks only when the request is
+    unclear, in at most MAX_CLARIFY_ROUNDS rounds; plan review pauses only when it is on."""
+    note = (
+        "A run usually takes 2 to 5 minutes; a large market can take longer. If the request "
+        "is unclear, you'll get up to two rounds of quick questions first"
+    )
+    if review_plan:
+        return note + ", and you'll be asked to check the search plan before it searches."
+    return note + "."
+
+
 # The outlook measures employer demand pressure; postings say nothing about candidate supply.
 OUTLOOK_STYLE = {
     "Favourable": (
@@ -201,6 +218,12 @@ def _submit(kind: str, value=None, note: str = "") -> None:
     st.rerun()
 
 
+def _new_run() -> None:
+    st.query_params.clear()
+    st.session_state.pop("result", None)
+    st.rerun()
+
+
 def _start(raw: str) -> None:
     st.query_params["thread"] = session.thread_id
     _submit("start", raw, f"Researching **{html.escape(raw)}**.")
@@ -213,19 +236,22 @@ with st.sidebar:
     # not applied to the next visitor of a shared deployment.
     if "user_id" not in st.session_state:
         st.session_state["user_id"] = f"visitor-{uuid.uuid4().hex[:8]}"
-    user_id = st.text_input(
-        "User id (for remembered preferences)",
-        key="user_id",
-        help="Preferences such as currency are remembered per user id. Use the same id to get "
-        "them back in a later visit.",
-    )
     review_plan = st.toggle(
-        "Review the search plan before fetching", value=_saved_review_pref(user_id)
+        "Let me check the search plan before it searches",
+        # the saved-settings name (in Advanced, below): session state already holds its value
+        value=_saved_review_pref(st.session_state["user_id"]),
     )
+    # The LangGraph Store keeps preferences per user_id. A recruiter rarely needs to see the
+    # id, so it is tucked away and named by what it does.
+    with st.expander("Advanced"):
+        user_id = st.text_input(
+            "Name for your saved settings",
+            key="user_id",
+            help="The pay currency you ask for and your plan-review choice are saved under "
+            "this name. Type the same name on a later visit to get them back.",
+        )
     if st.button("Start a new run", use_container_width=True):
-        st.query_params.clear()
-        st.session_state.pop("result", None)
-        st.rerun()
+        _new_run()
     missing = _missing_keys()
     if missing:
         st.error("Missing keys: " + ", ".join(missing) + ". Add them to .env (or app secrets).")
@@ -260,16 +286,24 @@ if result is None and "thread" in st.query_params:
 # ---- start --------------------------------------------------------------------------------------
 if result is None:
     blocked = bool(_missing_keys())
+    if blocked:  # the details are in the sidebar, which a phone hides
+        st.error("Research is unavailable: the app's API keys are not set (see the sidebar).")
     with st.form("request"):
         raw = st.text_input("Hiring request", placeholder="e.g. Data Analyst, Bangalore")
         go = st.form_submit_button("Research this role", type="primary", disabled=blocked)
+    st.caption(run_length_note(review_plan))
     st.caption("Or try one of these")
-    cols = st.columns(len(EXAMPLES))
-    for col, example in zip(cols, EXAMPLES, strict=True):
-        if col.button(example, use_container_width=True, disabled=blocked):
-            _start(example)
+    # Two to a row: one row of four cut the longer examples short at desktop width. Columns
+    # stack on a phone, so each button then gets the full width.
+    for i in range(0, len(EXAMPLES), EXAMPLES_PER_ROW):
+        row = EXAMPLES[i : i + EXAMPLES_PER_ROW]
+        for col, example in zip(st.columns(EXAMPLES_PER_ROW), row, strict=False):
+            if col.button(example, use_container_width=True, disabled=blocked):
+                _start(example)
     if go and raw.strip():
         _start(raw.strip())
+    elif go:
+        st.warning("Type a role and a place first, for example 'Data Analyst, Bangalore'.")
     st.stop()
 
 # ---- pauses -------------------------------------------------------------------------------------
@@ -393,9 +427,12 @@ if result.status == "incomplete":
     st.stop()
 if result.status == "aborted":
     st.error(result.values.get("abort_reason") or "The run stopped before producing a brief.")
-    st.stop()
 if result.status == "cancelled":
-    st.info("Run cancelled at plan review. Start a new run from the sidebar.")
+    st.info("Run cancelled at plan review.")
+if result.status in ("aborted", "cancelled"):
+    # here too, not only in the sidebar, which a phone hides
+    if st.button("Start a new run", type="primary", key="new_run_main"):
+        _new_run()
     st.stop()
 
 brief = result.values["brief"]

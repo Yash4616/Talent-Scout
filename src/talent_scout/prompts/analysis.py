@@ -18,9 +18,13 @@ For each posting return one item with the posting's id copied exactly:
   Exclude: generic traits ("communication", "team player", "attention to detail"); department
   or team names ("Sales", "Engineering", "Customer Success"); the company's products, markets
   or business metrics ("OEM", "deposits", "lead conversion"); the employer's own credentials,
-  awards, ratings or designations ("Great Place to Work", "Fortune 500", "Magnet status"): they
-  describe the employer, not what a candidate must know; generic duties that restate the
-  job ("reporting", "data analysis" for an analyst); degrees and years of experience. Use the common short name. Each skill needs `evidence`: the exact words
+  awards, ratings or designations ("Great Place to Work", "Fortune 500", "Magnet status") and
+  its own programmes, frameworks, benefits or culture ("our clinical ladder based on Benner's
+  model", "shared governance", "mentoring programme"): they describe the employer, not what a
+  candidate must know; generic duties that restate the job ("reporting", "data analysis" for an
+  analyst); degrees and years of experience. A named method or framework is a skill only when
+  the candidate is asked to know or use it, not when the employer says it works that way.
+  Use the common short name. Each skill needs `evidence`: the exact words
   from the posting (a verbatim copy, at most 8 words). If you cannot quote it, leave it out.
   List every skill separately, including ones inside lists, "and"/"or" phrases and brackets:
   "Java (Spring Boot)" gives Java and Spring Boot; "React or Angular" gives both.

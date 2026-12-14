@@ -157,3 +157,81 @@ def test_one_option_question_is_an_editable_answer_and_forms_go_once_submitted(
     assert any('class="n words"' in m.value for m in at.markdown)
     st.cache_resource.clear()
     get_settings.cache_clear()
+
+
+def test_theme_colours_match_the_app_palette():
+    """Deployed app: primary buttons were Streamlit's default red, not the palette's accent."""
+    import re
+    import tomllib
+
+    root = Path(APP).parents[1]
+    theme = tomllib.loads((root / ".streamlit" / "config.toml").read_text("utf-8"))["theme"]
+    css = dict(re.findall(r"--(\w+):\s*(#[0-9A-Fa-f]{6})", Path(APP).read_text("utf-8")))
+    assert theme["base"] == "light"
+    assert theme["primaryColor"].upper() == css["accent"].upper()
+    assert theme["textColor"].upper() == css["ink"].upper()
+    assert theme["secondaryBackgroundColor"].upper() == css["surface"].upper()
+
+
+def test_start_page_reads_plainly(monkeypatch, tmp_path):
+    """Deployed app: the fourth example was cut short in a row of four, the sidebar showed a raw
+    "visitor-..." user id, and nothing said how long a run takes."""
+    import streamlit as st
+
+    from talent_scout.config import get_settings
+    from talent_scout.schemas.request import HiringRequest
+
+    request = HiringRequest(role="Data Analyst", location_text="Bangalore", country="in")
+    _fake_app(monkeypatch, tmp_path, request)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception, at.exception
+
+    # every example is a full-label button, two to a row
+    examples = ["Data Analyst, Bangalore", "Engineer, Texas", "Registered Nurse, London"]
+    examples.append("Senior Software Engineer, Austin")
+    labels = [b.label for b in at.main.button]
+    assert all(e in labels for e in examples)
+    assert {c.weight for c in at.main.columns} == {0.5}
+
+    # the preference id is kept, but out of the way and named by what it does
+    [advanced] = at.sidebar.expander
+    assert advanced.label == "Advanced"
+    [name] = advanced.text_input
+    assert name.label == "Name for your saved settings" and name.value.startswith("visitor-")
+    assert not any("User id" in t.label for t in at.text_input)
+
+    # what to expect, honest about the pauses: plan review is mentioned only when it is on
+    note = next(c.value for c in at.caption if "A run usually takes" in c.value)
+    assert "up to two rounds of quick questions" in note and "search plan" in note
+    at.sidebar.toggle[0].set_value(False).run()
+    note = next(c.value for c in at.caption if "A run usually takes" in c.value)
+    assert "search plan" not in note
+
+    # an empty request says what is missing instead of doing nothing
+    next(b for b in at.button if b.label == "Research this role").click().run()
+    assert any("Type a role and a place first" in w.value for w in at.warning)
+    st.cache_resource.clear()
+    get_settings.cache_clear()
+
+
+def test_cancelled_run_offers_a_new_run_on_the_page(monkeypatch, tmp_path):
+    """The sidebar is hidden on a phone, so the end state carries its own way back."""
+    import streamlit as st
+
+    from talent_scout.config import get_settings
+    from talent_scout.schemas.request import HiringRequest
+
+    request = HiringRequest(
+        role="Data Analyst", location_text="Bangalore", city="Bangalore", country="in"
+    )
+    _fake_app(monkeypatch, tmp_path, request)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    next(b for b in at.button if b.label == "Data Analyst, Bangalore").click().run()
+    next(b for b in at.button if b.label == "Cancel run").click().run()
+    assert not at.exception, at.exception
+    assert any("Run cancelled" in i.value for i in at.info)
+    at.button(key="new_run_main").click().run()
+    assert not at.exception, at.exception
+    assert any(b.label == "Research this role" for b in at.button)
+    st.cache_resource.clear()
+    get_settings.cache_clear()

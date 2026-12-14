@@ -215,7 +215,14 @@ def test_extraction_prompt_excludes_the_employers_own_designations():
     from talent_scout.prompts.analysis import EXTRACT_SYSTEM
 
     assert "Magnet status" in EXTRACT_SYSTEM and "Great Place to Work" in EXTRACT_SYSTEM
-    assert "credentials" in EXTRACT_SYSTEM and PROMPT_VERSION == "2026-12-14.13"
+    assert "credentials" in EXTRACT_SYSTEM
+    # Live RN run: "our clinical ladder based on Benner's model" came back as a skill. The
+    # employer's own programmes, frameworks and culture are excluded in general terms too.
+    prose = " ".join(EXTRACT_SYSTEM.split())
+    assert "its own programmes, frameworks, benefits or culture" in prose
+    assert "Benner's model" in prose and "shared governance" in prose
+    assert "only when the candidate is asked to know or use it" in prose
+    assert PROMPT_VERSION == "2026-12-14.14"
 
 
 def test_heuristic_question_is_not_asked_again_once_answered():

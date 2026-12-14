@@ -51,8 +51,15 @@ _CONFIDENCE_LABEL = re.compile(
 )
 
 
+# "... (5 postings) (low confidence), based on few postings." -> the tag is in its own column
+_CONFIDENCE_TAG = re.compile(r"\s*\((?:high|medium|low)\s+confidence\)", re.IGNORECASE)
+
+
 def strip_confidence_label(text: str) -> str:
+    """The confidence is printed beside each finding, so a label the model repeats in the text
+    ("High: ...", "... (high confidence).") is removed."""
     out = _CONFIDENCE_LABEL.sub("", text, count=1)
+    out = _CONFIDENCE_TAG.sub("", out)
     return out[:1].upper() + out[1:] if out else text
 
 

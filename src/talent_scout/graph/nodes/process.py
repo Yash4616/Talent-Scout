@@ -30,6 +30,12 @@ from talent_scout.graph.state import ScoutState
 from talent_scout.llm.router import StructuredOutputError
 from talent_scout.prompts.search import relevance_messages
 from talent_scout.schemas.analysis import TitleRelevanceBatch
+from talent_scout.schemas.common import Seniority
+
+# Internships are a different hiring market (and their stipends would drag the pay figures
+# down). The relevance prompt says so, but a live eval still saw "Data Analyst Intern" accepted,
+# so code excludes them unless an internship was asked for.
+INTERNSHIP_WORDS = {"intern", "interns", "internship", "internships"}
 
 LOCATION_FILTER_MAX_DROP = 0.8  # dropping more than this suggests a naming mismatch, not data
 
@@ -122,11 +128,16 @@ def process_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     ] or [resolved.role]
     if resolved.seniority:  # with a seniority requested, only the seniority variant auto-accepts
         accept_variants = [v for v in accept_variants if resolved.seniority.value in v.lower()]
+    wants_interns = resolved.seniority == Seniority.INTERN or bool(
+        tokens(resolved.role) & INTERNSHIP_WORDS
+    )
     relevant, undecided = [], defaultdict(list)
     for p in kept:
         term = has_excluded_term(p.title, plan.exclude_terms)
         if term:
             excluded[p.id] = f"title contains excluded term '{term}'"
+        elif not wants_interns and tokens(p.title) & INTERNSHIP_WORDS:
+            excluded[p.id] = "internship (not requested)"
         elif (
             accept_variants
             and matches_any_variant(p.title, accept_variants)

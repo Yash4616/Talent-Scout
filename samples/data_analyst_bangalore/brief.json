@@ -1,81 +1,81 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore, Karnataka, India",
-  "summary": "The Bangalore market for Data Analysts shows strong demand with 93 relevant postings from 65 employers in the last 30 days (about 22 per week), and 33% of postings (31 of 93) were posted in the last 7 days with a median age of 10 days. Pay is disclosed in only 6% of postings (6 of 93), with a median of INR 1,475,000 per year for those disclosures. The most requested skill is SQL, appearing in 6% of postings (6 of 93), while Python appears in 3% (3 of 93).",
+  "summary": "Demand for Data Analysts in Bangalore remains strong, with 83 relevant postings in the past month and 34% posted within the last week. Pay information is scarce, as only 7% of postings disclose salary, showing a median of INR 1,550,000 per year among the few disclosed. Employers most frequently seek SQL skills, followed by Python.",
   "insights": [
     {
       "id": "demand_volume",
       "dimension": "demand",
-      "text": "93 relevant Data Analyst postings in Bangalore, Karnataka, India from 65 employers in the last 30 days (about 22 per week).",
+      "text": "There are 83 relevant Data Analyst postings in Bangalore, Karnataka, India from 63 employers in the last 30 days (about 19 per week).",
       "confidence": "High",
-      "confidence_reason": "93 relevant postings found without broadening the search",
-      "n_postings": 93,
+      "confidence_reason": "83 relevant postings found without broadening the search",
+      "n_postings": 83,
       "supporting_posting_ids": [
-        "5964494066",
-        "5964769841",
-        "5964774530",
-        "5964782207",
         "5965395340",
-        "5966094217",
         "5966103129",
-        "5967512032",
+        "5967963685",
         "5967974292",
-        "5969568911"
+        "5969568911",
+        "5970531286",
+        "5970540866",
+        "5970557610",
+        "5970562569",
+        "5971863780"
       ],
-      "supporting_total": 93
+      "supporting_total": 83
     },
     {
       "id": "demand_recency",
       "dimension": "demand",
-      "text": "33% of postings (31 of 93) were posted in the last 7 days; the median posting is 10 days old.",
+      "text": "Of the 83 postings from the last 30 days, 34% (28) were posted in the last 7 days; the median one is 10 days old.",
       "confidence": "High",
-      "confidence_reason": "31 of 93 postings; 95% CI 25%-43%",
-      "n_postings": 93,
+      "confidence_reason": "28 of 83 postings; 95% CI 24%-44%; basis: postings from the last 30 days",
+      "n_postings": 83,
       "supporting_posting_ids": [
-        "5964494066",
-        "5964769841",
-        "5964774530",
-        "5964782207",
-        "5965395340",
-        "5966094217",
-        "5966103129",
-        "5967512032",
-        "5967974292",
-        "5969568911"
+        "5993036576",
+        "5993356835",
+        "5993508417",
+        "5993596793",
+        "5994074692",
+        "5994272064",
+        "5994548741",
+        "5995666089",
+        "5996252513",
+        "5996255177"
       ],
-      "supporting_total": 93
+      "supporting_total": 28
     },
     {
       "id": "top_employers",
       "dimension": "demand",
-      "text": "Top hiring employers: Goldman Sachs (4), J&J Family of Companies (4), JPMorganChase (4). The top 5 employers account for 20% of postings that name an employer.",
+      "text": "Top hiring employers are Cisco (3), Cushman & Wakefield (3), Eurofins GSC IT DC (3); the top 5 employers account for 18% of postings that name an employer.",
       "confidence": "High",
-      "confidence_reason": "19 of 93 postings; 95% CI 13%-30%",
-      "n_postings": 93,
+      "confidence_reason": "15 of 83 postings; 95% CI 11%-28%",
+      "n_postings": 83,
       "supporting_posting_ids": [
-        "5964494066",
-        "5964769841",
-        "5964774530",
-        "5964782207",
-        "5965395340",
-        "5966094217",
-        "5966103129",
-        "5967512032",
-        "5967974292",
-        "5969568911"
+        "5969568911",
+        "5970557610",
+        "5971863780",
+        "5979858411",
+        "5979871666",
+        "5987462482",
+        "5988869388",
+        "5988869393",
+        "5992088766",
+        "5993036576"
       ],
-      "supporting_total": 93
+      "supporting_total": 15
     },
     {
       "id": "salary_range",
       "dimension": "compensation",
-      "text": "Disclosed pay has a median of INR 1,475,000 per year, with the middle 50% between INR 1,188,000 and INR 1,575,000 (6 postings), based on few postings.",
+      "text": "Disclosed pay has a median of INR 1,550,000 per year, with the middle 50% between INR 1,463,000 and INR 1,825,000 (6 postings), based on few postings.",
       "confidence": "Low",
-      "confidence_reason": "6 disclosed salaries; median 95% CI within ±31% (few or widely spread salaries)",
+      "confidence_reason": "6 disclosed salaries; median 95% CI within ±29% (few or widely spread salaries)",
       "n_postings": 6,
       "supporting_posting_ids": [
-        "5964494066",
         "5967974292",
+        "5981042737",
         "5987233012",
         "5989786317",
         "5993596793",
@@ -86,13 +86,13 @@
     {
       "id": "pay_disclosure",
       "dimension": "compensation",
-      "text": "6% of postings (6 of 93) disclose pay; 0 job-board salary estimates were excluded.",
+      "text": "7% of postings (6 of 83) disclose pay; 0 job-board salary estimates were excluded.",
       "confidence": "High",
-      "confidence_reason": "6 of 93 postings; 95% CI 3%-13%",
-      "n_postings": 93,
+      "confidence_reason": "6 of 83 postings; 95% CI 3%-15%",
+      "n_postings": 83,
       "supporting_posting_ids": [
-        "5964494066",
         "5967974292",
+        "5981042737",
         "5987233012",
         "5989786317",
         "5993596793",
@@ -103,54 +103,57 @@
     {
       "id": "skill_1",
       "dimension": "skills",
-      "text": "SQL is requested in 6% of postings (6 of 93).",
+      "text": "SQL is requested in 10% of postings (8 of 83).",
       "confidence": "Medium",
-      "confidence_reason": "6 of 93 postings; 95% CI 3%-13%",
-      "n_postings": 93,
+      "confidence_reason": "8 of 83 postings; 95% CI 5%-18%",
+      "n_postings": 83,
       "supporting_posting_ids": [
+        "5970557610",
         "5979867013",
         "5983734064",
         "5993596793",
         "5996767200",
         "5998119869",
-        "6000805227"
+        "6000805227",
+        "6001459846"
       ],
-      "supporting_total": 6
+      "supporting_total": 8
     },
     {
       "id": "skill_2",
       "dimension": "skills",
-      "text": "Python is requested in 3% of postings (3 of 93), based on few postings.",
+      "text": "Python is requested in 5% of postings (4 of 83), based on few postings.",
       "confidence": "Low",
-      "confidence_reason": "3 of 93 postings; 95% CI 1%-9% (few mentions)",
-      "n_postings": 93,
+      "confidence_reason": "4 of 83 postings; 95% CI 2%-12% (few mentions)",
+      "n_postings": 83,
       "supporting_posting_ids": [
+        "5970557610",
         "5993596793",
         "5998119869",
         "6000805227"
       ],
-      "supporting_total": 3
+      "supporting_total": 4
     },
     {
       "id": "work_mode",
       "dimension": "work_mode",
-      "text": "0% of postings explicitly offer remote or hybrid work (0 remote, 0 hybrid, 2 on-site, the rest unstated).",
+      "text": "0% of postings explicitly offer remote or hybrid work (0 remote, 0 hybrid, 3 on-site, the rest unstated).",
       "confidence": "High",
-      "confidence_reason": "0 of 93 postings; 95% CI 0%-4%",
-      "n_postings": 93,
+      "confidence_reason": "0 of 83 postings; 95% CI 0%-4%",
+      "n_postings": 83,
       "supporting_posting_ids": [],
       "supporting_total": 0
     }
   ],
   "recommendations": {
     "suggested_title": "Data Analyst",
-    "title_basis": "Most common job title, ignoring level words and team names: 26 of 93 relevant postings",
+    "title_basis": "Most common job title, ignoring level words and team names: 25 of 83 relevant postings",
     "salary_band": {
       "currency": "INR",
       "period": "year",
-      "low": 1188000.0,
-      "median": 1475000.0,
-      "high": 1575000.0,
+      "low": 1463000.0,
+      "median": 1550000.0,
+      "high": 1825000.0,
       "based_on_postings": 6,
       "confidence": "Low"
     },
@@ -158,22 +161,22 @@
     "lead_skills": [
       {
         "skill": "SQL",
-        "share": 0.06451612903225806,
-        "postings": 6
+        "share": 0.0963855421686747,
+        "postings": 8
       },
       {
         "skill": "Python",
-        "share": 0.03225806451612903,
-        "postings": 3
+        "share": 0.04819277108433735,
+        "postings": 4
       }
     ]
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "The Competitive outlook reflects many employers competing (65 employers in the sample, top 5 hold 20% of postings) and moderate posting volume of ~22 per week.",
+    "reason": "The competitive outlook reflects the moderate posting volume of about 19 per week and the presence of many employers (63) with the top five accounting for 18% of listings.",
     "signals": [
-      "moderate posting volume (~22/week, all found): +1",
-      "many employers competing (65 employers in the sample, top 5 hold 20%): +1"
+      "moderate posting volume (~19/week, all found): +1",
+      "many employers competing (63 employers in the sample, top 5 hold 18%): +1"
     ],
     "confidence": "High",
     "sufficient_data": true
@@ -183,14 +186,14 @@
     "questions_asked": [],
     "plan_review": "skipped (plan review turned off)",
     "assumptions": [
-      "Excluded postings: duplicate (4), title judged a different role (94).",
+      "Excluded postings: duplicate (1), title judged a different role (28).",
       "Skills and work mode are read from the first 500 characters of each posting (the most the jobs API returns), so skill shares are lower bounds.",
       "Pay is annualised (hour x2080, day x260, week x52, month x12) and job-board salary estimates are excluded; only employer-disclosed pay is used.",
       "Hiring outlook is based on employer demand in postings only; no candidate-supply data is available."
     ],
-    "postings_fetched": 191,
-    "postings_relevant": 93,
-    "postings_analysed": 93,
+    "postings_fetched": 112,
+    "postings_relevant": 83,
+    "postings_analysed": 83,
     "broaden_rounds": 0,
     "enough_postings": true,
     "fetch_attempts": [
@@ -204,8 +207,8 @@
         "distance_km": 25,
         "title_only": true,
         "pages_fetched": 2,
-        "returned": 63,
-        "total_available": 63,
+        "returned": 58,
+        "total_available": 58,
         "error": null
       },
       {
@@ -246,44 +249,74 @@
         "distance_km": 25,
         "title_only": true,
         "pages_fetched": 1,
-        "returned": 33,
-        "total_available": 33,
+        "returned": 32,
+        "total_available": 32,
         "error": null
       },
       {
         "round": 0,
         "source": "agent",
-        "what": "business analyst",
+        "what": "insights analyst",
         "where": "Bangalore",
         "country_code": "in",
         "max_days_old": 30,
         "distance_km": 25,
         "title_only": true,
-        "pages_fetched": 2,
-        "returned": 100,
-        "total_available": 140,
+        "pages_fetched": 1,
+        "returned": 7,
+        "total_available": 7,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "agent",
+        "what": "analytics analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 20,
+        "total_available": 20,
+        "error": null
+      },
+      {
+        "round": 0,
+        "source": "agent",
+        "what": "business data analyst",
+        "where": "Bangalore",
+        "country_code": "in",
+        "max_days_old": 30,
+        "distance_km": 25,
+        "title_only": true,
+        "pages_fetched": 1,
+        "returned": 2,
+        "total_available": 2,
         "error": null
       }
     ],
     "warnings": [],
     "models_used": [
+      "groq/openai/gpt-oss-120b",
       "groq/openai/gpt-oss-120b (cached)",
       "groq/openai/gpt-oss-20b",
+      "groq/openai/gpt-oss-20b (cached)",
       "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (cached)"
     ],
-    "prompt_version": "2026-12-13.10",
+    "prompt_version": "2026-12-14.12",
     "brief_generation": "llm",
     "data_source": "Adzuna job search API (live postings)",
-    "generated_at": "2026-12-13T11:15:48.939190Z",
+    "generated_at": "2026-12-14T02:16:32.671812Z",
     "seconds_by_stage": {
       "understand request": 0.0,
       "plan search": 0.0,
-      "fetch postings": 9.1,
-      "relevance check": 9.2,
-      "analyse postings": 10.4,
+      "fetch postings": 9.3,
+      "relevance check": 3.5,
+      "analyse postings": 44.3,
       "statistics": 0.0,
-      "write brief": 34.1
+      "write brief": 4.4
     }
   }
 }

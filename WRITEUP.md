@@ -69,8 +69,20 @@ A `Store` remembers currency and plan-review preferences across threads.
 
 ## Failure modes (be honest)
 
-Known from the design. A live eval suite (62 hand-labelled cases, `tests/evals`) is written
-but not yet run; its measured rates will replace this sentence.
+Measured by the live eval suite (`pytest tests/evals -m llm`, one run on 2026-12-14, prompt
+version .12; full table in `docs/eval_results.md`): 59 of 63 cases passed.
+- Clarity (ask or skip, 16/16), country parsing (16/16), skill merging (12/12) and both
+  end-to-end runs (LLM-written brief, valid on the first attempt) passed every case.
+- Title relevance: 24/25. The miss accepted "Data Analyst Intern"; internships are now
+  excluded by code unless one was requested.
+- Extraction: every posting returned, work mode and pay text 5/5, but expected skills were all
+  found in only 2 of 5 postings ("pandas" inside "Python (pandas)", "CI/CD", "bank
+  reconciliation" were missed) and 1 of 5 had a quote that was not verbatim (dropped by the
+  check). I tried counting a skill the model found elsewhere in the run wherever its exact
+  words appeared, and dropped it: in the Austin sample it lifted "Artificial Intelligence"
+  from 4% to 30% from one employer's company blurb, which the model had rightly not read as a
+  requirement. Skill shares therefore stay conservative lower bounds.
+Further known limits:
 - **Demand ≠ difficulty.** There is no candidate-supply data. "Hard to fill" really means "high
   demand pressure". The rubric cut-offs are reasoned, not calibrated.
 - **One source, partial text.** Adzuna coverage varies by country and sector. If descriptions
@@ -92,8 +104,9 @@ but not yet run; its measured rates will replace this sentence.
 
 ## What's next
 
-1. **Calibrate.** Tune the outlook cut-offs and salary bands on many real runs (Phase 0 and 8),
-   and report the eval pass rates here.
+1. **Calibrate.** Tune the outlook cut-offs and salary bands on many real runs, and raise
+   extraction recall (the weakest eval suite) with a stronger extraction model when the free
+   tier allows.
 2. **Fetch full descriptions** where the terms allow, to improve skill recall.
 3. **Add a second data source** to cross-check volume and pay.
 4. **Add supply-side signals** so "Hard to fill" measures more than demand.

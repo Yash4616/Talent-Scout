@@ -216,6 +216,14 @@ def test_repeated_confidence_label_is_removed_from_insight_text():
     assert strip_confidence_label("High: 31% of postings were new.") == "31% of postings were new."
     assert strip_confidence_label("**Low** - salaries are few.") == "Salaries are few."
     assert (
+        strip_confidence_label("SQL is requested in 10% of postings (7 of 67) (medium confidence).")
+        == "SQL is requested in 10% of postings (7 of 67)."
+    )
+    assert (
+        strip_confidence_label("Pay median is INR 15 (5 postings) (Low Confidence), based on few.")
+        == "Pay median is INR 15 (5 postings), based on few."
+    )
+    assert (
         strip_confidence_label("Low pay is common: see below.") == "Low pay is common: see below."
     )
 
